@@ -3,7 +3,7 @@ package dismanEventMib
 import (
 	"github.com/gosnmp/gosnmp"
 	"github.com/shirou/gopsutil/v3/host"
-	"github.com/slayercat/GoSNMPServer"
+	"github.com/nh3000-org/monitoring/cmd/snmp"
 )
 
 func init() {
