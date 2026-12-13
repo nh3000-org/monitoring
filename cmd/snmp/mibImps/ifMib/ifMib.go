@@ -1,6 +1,6 @@
 package ifMib
 
-import "github.com/slayercat/GoSNMPServer"
+import "github.com/nh3000-org/monitoring/cmd/snmp"
 
 func init() {
 	g_Logger = GoSNMPServer.NewDiscardLogger()
