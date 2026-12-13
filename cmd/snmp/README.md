@@ -7,8 +7,7 @@ GetNext, GetBulk, Walk, BulkWalk, Set and Traps. It supports IPv4 and
 IPv6, using __SNMPv2c__ or __SNMPv3__. Builds are tested against
 linux/amd64 and linux/386.
 
-TL;DR
------
+
 Build your own SNMP Server, try this:
 ```shell
 go install github.com/slayercat/GoSNMPServer/cmd/gosnmpserver
