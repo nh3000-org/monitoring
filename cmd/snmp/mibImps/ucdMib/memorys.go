@@ -2,8 +2,8 @@ package ucdMib
 
 import (
 	"github.com/gosnmp/gosnmp"
+	"github.com/nh3000-org/monitoring/cmd/snmp/cmd/GoSNMPServer"
 	"github.com/shirou/gopsutil/v3/mem"
-	"github.com/nh3000-org/monitoring/cmd/snmp"
 )
 
 // MemoryOIDs Returns a list of memory operation.

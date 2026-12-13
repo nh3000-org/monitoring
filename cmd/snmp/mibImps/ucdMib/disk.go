@@ -4,8 +4,8 @@ import (
 	"fmt"
 
 	"github.com/gosnmp/gosnmp"
+	"github.com/nh3000-org/monitoring/cmd/snmp/cmd/GoSNMPServer"
 	"github.com/shirou/gopsutil/v3/disk"
-	"github.com/nh3000-org/monitoring/cmd/snmp"
 )
 
 // NameOverride configs what path disk usage will returns.

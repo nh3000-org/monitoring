@@ -7,8 +7,8 @@ import (
 	"testing"
 
 	"github.com/gosnmp/gosnmp"
+	"github.com/nh3000-org/monitoring/cmd/snmp/cmd/GoSNMPServer"
 	"github.com/sirupsen/logrus"
-	"github.com/nh3000-org/monitoring/cmd/snmp"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/suite"
 )

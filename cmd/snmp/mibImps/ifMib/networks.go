@@ -8,9 +8,9 @@ import (
 	"strings"
 
 	"github.com/gosnmp/gosnmp"
+	"github.com/nh3000-org/monitoring/cmd/snmp/cmd/GoSNMPServer"
 	"github.com/pkg/errors"
 	"github.com/shirou/gopsutil/v3/net"
-	"github.com/nh3000-org/monitoring/cmd/snmp"
 )
 
 // NetworkOIDs Returns a list of network data.

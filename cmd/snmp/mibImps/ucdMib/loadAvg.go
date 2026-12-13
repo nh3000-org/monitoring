@@ -4,8 +4,8 @@ import (
 	"fmt"
 
 	"github.com/gosnmp/gosnmp"
+	"github.com/nh3000-org/monitoring/cmd/snmp/cmd/GoSNMPServer"
 	"github.com/shirou/gopsutil/v3/load"
-	"github.com/nh3000-org/monitoring/cmd/snmp"
 )
 
 // SystemLoadOIDs Returns a list of system Load.
