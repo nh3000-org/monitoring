@@ -1,10 +1,10 @@
 package mibImps
 
-import "github.com/slayercat/GoSNMPServer"
+import "github.com/nh3000-org/monitoring/cmd/snmp"
 
-import "github.com/slayercat/GoSNMPServer/mibImps/dismanEventMib"
-import "github.com/slayercat/GoSNMPServer/mibImps/ifMib"
-import "github.com/slayercat/GoSNMPServer/mibImps/ucdMib"
+import "github.com/nh3000-org/monitoring/cmd/snmp/mibImps/dismanEventMib"
+import "github.com/nh3000-org/monitoring/cmd/snmp/mibImps/ifMib"
+import "github.com/nh3000-org/monitoring/cmd/snmp/mibImps/ucdMib"
 
 func init() {
 	g_Logger = GoSNMPServer.NewDiscardLogger()
