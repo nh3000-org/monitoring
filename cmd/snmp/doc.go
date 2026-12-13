@@ -60,4 +60,4 @@ Append `GoSNMPServer.PDUValueControlItem` to your SubAgent OIDS:
 		Document: "ifIndex",
 	},
 */
-package GoSNMPServer
+package snmp
