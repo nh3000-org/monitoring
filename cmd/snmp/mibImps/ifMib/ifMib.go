@@ -1,19 +1,19 @@
 package ifMib
 
-import "github.com/nh3000-org/monitoring/cmd/snmp/cmd/GoSNMPServer"
+import "github.com/nh3000-org/monitoring/cmd/snmp"
 
 func init() {
-	g_Logger = GoSNMPServer.NewDiscardLogger()
+	g_Logger = snmp.NewDiscardLogger()
 }
 
-var g_Logger GoSNMPServer.ILogger
+var g_Logger snmp.ILogger
 
 // SetupLogger Setups Logger for this mib
-func SetupLogger(i GoSNMPServer.ILogger) {
+func SetupLogger(i snmp.ILogger) {
 	g_Logger = i
 }
 
 // All function provides a list of common used OID in IF-MIB
-func All() []*GoSNMPServer.PDUValueControlItem {
+func All() []*snmp.PDUValueControlItem {
 	return NetworkOIDs()
 }

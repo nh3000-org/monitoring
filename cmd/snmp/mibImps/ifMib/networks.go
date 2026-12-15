@@ -8,16 +8,17 @@ import (
 	"strings"
 
 	"github.com/gosnmp/gosnmp"
-	"github.com/nh3000-org/monitoring/cmd/snmp/cmd/GoSNMPServer"
+	"github.com/nh3000-org/monitoring/cmd/snmp"
 	"github.com/pkg/errors"
 	"github.com/shirou/gopsutil/v3/net"
+	"github.com/slayercat/GoSNMPServer"
 )
 
 // NetworkOIDs Returns a list of network data.
 //
 //	see http://www.net-snmp.org/docs/mibs/interfaces.html
-func NetworkOIDs() []*GoSNMPServer.PDUValueControlItem {
-	toRet := []*GoSNMPServer.PDUValueControlItem{}
+func NetworkOIDs() []*snmp.PDUValueControlItem {
+	toRet := []*snmp.PDUValueControlItem{}
 	valInterfaces, err := net.Interfaces()
 	if err != nil {
 		g_Logger.Errorf("network ifs read failed. err=%v", err)
@@ -36,7 +37,7 @@ func NetworkOIDs() []*GoSNMPServer.PDUValueControlItem {
 		targetIf := netifs[val.Name]
 		ifName := val.Name
 		ifHWAddr := targetIf.HardwareAddr
-		currentIf := []*GoSNMPServer.PDUValueControlItem{
+		currentIf := []*snmp.PDUValueControlItem{
 			{
 				OID:      fmt.Sprintf("1.3.6.1.2.1.2.2.1.1.%d", ifIndex),
 				Type:     gosnmp.Integer,
@@ -55,7 +56,7 @@ func NetworkOIDs() []*GoSNMPServer.PDUValueControlItem {
 				OnGet: func() (value interface{}, err error) {
 					var gigabitEthernet = 117 // see  http://www.net-snmp.org/docs/mibs/interfaces.html#IANAifType
 					//XXX: Let's assume all item is gigabitEthernet. /sys/class/net/eth0/type
-					return GoSNMPServer.Asn1IntegerWrap(gigabitEthernet), nil
+					return snmp.Asn1IntegerWrap(gigabitEthernet), nil
 				},
 				Document: "ifType",
 			},
@@ -68,7 +69,7 @@ func NetworkOIDs() []*GoSNMPServer.PDUValueControlItem {
 					if err != nil {
 						return nil, err
 					}
-					return GoSNMPServer.Asn1OctetStringWrap(string(decoded)), nil
+					return snmp.Asn1OctetStringWrap(string(decoded)), nil
 				},
 				Document: "ifPhysAddress",
 			},
@@ -80,7 +81,7 @@ func NetworkOIDs() []*GoSNMPServer.PDUValueControlItem {
 					if err != nil {
 						return nil, err
 					}
-					return GoSNMPServer.Asn1Counter32Wrap(uint(vid.BytesRecv)), nil
+					return snmp.Asn1Counter32Wrap(uint(vid.BytesRecv)), nil
 				},
 				Document: "ifInOctets",
 			},
@@ -92,7 +93,7 @@ func NetworkOIDs() []*GoSNMPServer.PDUValueControlItem {
 					if err != nil {
 						return nil, err
 					}
-					return GoSNMPServer.Asn1Counter32Wrap(uint(vid.PacketsRecv)), nil
+					return snmp.Asn1Counter32Wrap(uint(vid.PacketsRecv)), nil
 				},
 				Document: "ifInUcastPkts",
 			},
@@ -104,7 +105,7 @@ func NetworkOIDs() []*GoSNMPServer.PDUValueControlItem {
 					if err != nil {
 						return nil, err
 					}
-					return GoSNMPServer.Asn1Counter32Wrap(uint(vid.Dropin)), nil
+					return snmp.Asn1Counter32Wrap(uint(vid.Dropin)), nil
 				},
 				Document: "ifInDiscards",
 			},
@@ -116,7 +117,7 @@ func NetworkOIDs() []*GoSNMPServer.PDUValueControlItem {
 					if err != nil {
 						return nil, err
 					}
-					return GoSNMPServer.Asn1Counter32Wrap(uint(vid.Errin)), nil
+					return snmp.Asn1Counter32Wrap(uint(vid.Errin)), nil
 				},
 				Document: "ifInErrors",
 			},
@@ -128,7 +129,7 @@ func NetworkOIDs() []*GoSNMPServer.PDUValueControlItem {
 					if err != nil {
 						return nil, err
 					}
-					return GoSNMPServer.Asn1Counter32Wrap(uint(vid.BytesSent)), nil
+					return snmp.Asn1Counter32Wrap(uint(vid.BytesSent)), nil
 				},
 				Document: "ifOutOctets",
 			},
@@ -140,7 +141,7 @@ func NetworkOIDs() []*GoSNMPServer.PDUValueControlItem {
 					if err != nil {
 						return nil, err
 					}
-					return GoSNMPServer.Asn1Counter32Wrap(uint(vid.PacketsSent)), nil
+					return snmp.Asn1Counter32Wrap(uint(vid.PacketsSent)), nil
 				},
 				Document: "ifOutUcastPkts",
 			},
@@ -152,7 +153,7 @@ func NetworkOIDs() []*GoSNMPServer.PDUValueControlItem {
 					if err != nil {
 						return nil, err
 					}
-					return GoSNMPServer.Asn1Counter32Wrap(uint(vid.Dropout)), nil
+					return snmp.Asn1Counter32Wrap(uint(vid.Dropout)), nil
 				},
 				Document: "ifOutDisCards",
 			},
@@ -164,7 +165,7 @@ func NetworkOIDs() []*GoSNMPServer.PDUValueControlItem {
 					if err != nil {
 						return nil, err
 					}
-					return GoSNMPServer.Asn1Counter32Wrap(uint(vid.Errout)), nil
+					return snmp.Asn1Counter32Wrap(uint(vid.Errout)), nil
 				},
 				Document: "ifOutErrors",
 			},
@@ -191,11 +192,11 @@ func getNetworkStatsByName(name string, hintid int) (net.IOCountersStat, error) 
 	return net.IOCountersStat{}, errors.Errorf("Not Find eth %v", name)
 }
 
-func appendLinuxPlatformNetworks(io *[]*GoSNMPServer.PDUValueControlItem, ifName string, ifIndex int) {
+func appendLinuxPlatformNetworks(io *[]*snmp.PDUValueControlItem, ifName string, ifIndex int) {
 	if runtime.GOOS != "linux" {
 		return
 	}
-	toAppend := []*GoSNMPServer.PDUValueControlItem{
+	toAppend := []*snmp.PDUValueControlItem{
 		{
 			OID:  fmt.Sprintf("1.3.6.1.2.1.2.2.1.7.%d", ifIndex),
 			Type: gosnmp.Integer,
@@ -204,9 +205,9 @@ func appendLinuxPlatformNetworks(io *[]*GoSNMPServer.PDUValueControlItem, ifName
 				adminstatus_down := 2
 				_, err = ioutil.ReadFile(fmt.Sprintf("/sys/class/net/%s/carrier", ifName))
 				if err != nil {
-					return GoSNMPServer.Asn1IntegerWrap(int(adminstatus_down)), nil
+					return snmp.Asn1IntegerWrap(int(adminstatus_down)), nil
 				}
-				return GoSNMPServer.Asn1IntegerWrap(adminstatus_up), nil
+				return snmp.Asn1IntegerWrap(adminstatus_up), nil
 			},
 			Document: "ifAdminStatus",
 		},
@@ -230,10 +231,10 @@ func appendLinuxPlatformNetworks(io *[]*GoSNMPServer.PDUValueControlItem, ifName
 				bTString := string(bTs)
 				bTString = strings.TrimSpace(bTString)
 				if val, ok := str_num[bTString]; ok {
-					return GoSNMPServer.Asn1IntegerWrap(int(val)), nil
+					return snmp.Asn1IntegerWrap(int(val)), nil
 				} else {
 					g_Logger.Errorf("get ifOperStatus: unknown operstate %v", bTString)
-					return GoSNMPServer.Asn1IntegerWrap(int(4)), nil
+					return snmp.Asn1IntegerWrap(int(4)), nil
 				}
 			},
 			Document: "ifOperStatus",
