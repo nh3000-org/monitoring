@@ -4,7 +4,6 @@ import (
 	"github.com/gosnmp/gosnmp"
 	"github.com/nh3000-org/monitoring/cmd/snmp"
 	"github.com/shirou/gopsutil/v3/host"
-	"github.com/slayercat/GoSNMPServer"
 )
 
 func init() {
@@ -14,7 +13,7 @@ func init() {
 var g_Logger snmp.ILogger
 
 // SetupLogger Setups Logger for this mib
-func SetupLogger(i GoSNMPServer.ILogger) {
+func SetupLogger(i snmp.ILogger) {
 	g_Logger = i
 }
 

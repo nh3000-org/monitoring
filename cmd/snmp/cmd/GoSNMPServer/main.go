@@ -5,9 +5,9 @@ import (
 	"strings"
 
 	"github.com/gosnmp/gosnmp"
-	"github.com/sirupsen/logrus"
 	"github.com/nh3000-org/monitoring/cmd/snmp"
 	"github.com/nh3000-org/monitoring/cmd/snmp/mibImps"
+	"github.com/sirupsen/logrus"
 	"github.com/urfave/cli/v2"
 )
 
@@ -40,26 +40,26 @@ func main() {
 }
 
 func runServer(c *cli.Context) error {
-	logger := GoSNMPServer.NewDefaultLogger()
+	logger := snmp.NewDefaultLogger()
 	switch strings.ToLower(c.String("logLevel")) {
 	case "fatal":
-		logger.(*GoSNMPServer.DefaultLogger).Level = logrus.FatalLevel
+		logger.(*snmp.DefaultLogger).Level = logrus.FatalLevel
 	case "error":
-		logger.(*GoSNMPServer.DefaultLogger).Level = logrus.ErrorLevel
+		logger.(*snmp.DefaultLogger).Level = logrus.ErrorLevel
 	case "info":
-		logger.(*GoSNMPServer.DefaultLogger).Level = logrus.InfoLevel
+		logger.(*snmp.DefaultLogger).Level = logrus.InfoLevel
 	case "debug":
-		logger.(*GoSNMPServer.DefaultLogger).Level = logrus.DebugLevel
+		logger.(*snmp.DefaultLogger).Level = logrus.DebugLevel
 	case "trace":
-		logger.(*GoSNMPServer.DefaultLogger).Level = logrus.TraceLevel
+		logger.(*snmp.DefaultLogger).Level = logrus.TraceLevel
 	}
 	mibImps.SetupLogger(logger)
 
-	master := GoSNMPServer.MasterAgent{
+	master := snmp.MasterAgent{
 		Logger: logger,
-		SecurityConfig: GoSNMPServer.SecurityConfig{
+		SecurityConfig: snmp.SecurityConfig{
 			AuthoritativeEngineBoots: 1,
-			SnmpV3Only:                   c.Bool("v3Only"),
+			SnmpV3Only:               c.Bool("v3Only"),
 			Users: []gosnmp.UsmSecurityParameters{
 				{
 					UserName:                 c.String("v3Username"),
@@ -70,15 +70,13 @@ func runServer(c *cli.Context) error {
 				},
 			},
 		},
-		SubAgents: []*GoSNMPServer.SubAgent{
+		SubAgents: []*snmp.SubAgent{
 			{
 				CommunityIDs: []string{c.String("community")},
 				OIDs:         mibImps.All(),
 			},
 		},
 	}
-
-
 
 	logger.Infof("V3 Users:")
 	for i := range master.SecurityConfig.Users {
@@ -90,7 +88,7 @@ func runServer(c *cli.Context) error {
 			val.PrivacyProtocol,
 		)
 	}
-	server := GoSNMPServer.NewSNMPServer(master)
+	server := snmp.NewSNMPServer(master)
 	err := server.ListenUDP("udp", c.String("bindTo"))
 	if err != nil {
 		logger.Errorf("Error in listen: %+v", err)

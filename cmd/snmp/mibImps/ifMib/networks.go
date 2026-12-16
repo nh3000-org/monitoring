@@ -11,7 +11,6 @@ import (
 	"github.com/nh3000-org/monitoring/cmd/snmp"
 	"github.com/pkg/errors"
 	"github.com/shirou/gopsutil/v3/net"
-	"github.com/slayercat/GoSNMPServer"
 )
 
 // NetworkOIDs Returns a list of network data.
@@ -41,13 +40,13 @@ func NetworkOIDs() []*snmp.PDUValueControlItem {
 			{
 				OID:      fmt.Sprintf("1.3.6.1.2.1.2.2.1.1.%d", ifIndex),
 				Type:     gosnmp.Integer,
-				OnGet:    func() (value interface{}, err error) { return GoSNMPServer.Asn1IntegerWrap(ifIndex), nil },
+				OnGet:    func() (value interface{}, err error) { return snmp.Asn1IntegerWrap(ifIndex), nil },
 				Document: "ifIndex",
 			},
 			{
 				OID:      fmt.Sprintf("1.3.6.1.2.1.2.2.1.2.%d", ifIndex),
 				Type:     gosnmp.OctetString,
-				OnGet:    func() (value interface{}, err error) { return GoSNMPServer.Asn1OctetStringWrap(ifName), nil },
+				OnGet:    func() (value interface{}, err error) { return snmp.Asn1OctetStringWrap(ifName), nil },
 				Document: "ifDescr",
 			},
 			{

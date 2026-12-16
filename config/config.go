@@ -8,8 +8,6 @@ import (
 
 	"strings"
 	"time"
-
-
 )
 
 /*
@@ -20,10 +18,10 @@ import (
 *  editable in the gui.
 *
  */
-var SQL = &SQLconn{}
+
 var NATS = &Natsjs{}
-var PreferencesLocation = "/home/oem/.config/fyne/org.nh3000.nh3000/preferences.json"
-var HashLocation = "/home/oem/.config/fyne/org.nh3000.nh3000/config.hash"
+var PreferencesLocation = "/home/oem/.config/org.nh3000.nh3000/preferences.json"
+var HashLocation = "/home/oem/.config/org.nh3000.nh3000/config.hash"
 var AdsMaxMinutes int
 
 var NATSREPORT = &NatsjsREPORT{}
@@ -96,11 +94,8 @@ func ToString(s []string) string {
 	return tos
 }
 func DataStore(file string) string {
-	DataLocation, dlerr := storage.Child(FyneApp.Storage().RootURI(), file)
-	if dlerr != nil {
-		log.Println("DataStore error ", dlerr)
-	}
-	return DataLocation
+
+	return "./"
 }
 
 var deerr error
