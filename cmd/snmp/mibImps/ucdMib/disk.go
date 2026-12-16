@@ -5,8 +5,6 @@ import (
 
 	"github.com/gosnmp/gosnmp"
 	"github.com/nh3000-org/monitoring/cmd/snmp"
-	//"github.com/nh3000-org/monitoring/cmd/snmp"
-
 	"github.com/shirou/gopsutil/v3/disk"
 )
 
@@ -26,7 +24,7 @@ type NameOverride struct {
 //	Args:
 //	    showTheseNameOnly:  what path whill this oid returns. empty means all.
 //	see http://www.net-snmp.org/docs/mibs/ucdavis.html#DisplayString
-func DiskUsageOIDs(showTheseNameOnly ...NameOverride) []*gosnmp.PDUValueControlItem {
+func DiskUsageOIDs(showTheseNameOnly ...NameOverride) []*snmp.PDUValueControlItem {
 	if len(showTheseNameOnly) == 0 {
 		partitionStats, err := disk.Partitions(false)
 		if err != nil {

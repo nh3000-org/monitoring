@@ -11,6 +11,13 @@ github.com/gosnmp/gosnmp
 # github.com/lufia/plan9stats v0.0.0-20211012122336-39d0f177ccd0
 ## explicit; go 1.16
 github.com/lufia/plan9stats
+# github.com/nh3000-org/monitoring/cmd/snmp v0.0.0-20261216211736-696614dbbb92
+## explicit; go 1.26.2
+github.com/nh3000-org/monitoring/cmd/snmp
+github.com/nh3000-org/monitoring/cmd/snmp/mibImps
+github.com/nh3000-org/monitoring/cmd/snmp/mibImps/dismanEventMib
+github.com/nh3000-org/monitoring/cmd/snmp/mibImps/ifMib
+github.com/nh3000-org/monitoring/cmd/snmp/mibImps/ucdMib
 # github.com/pkg/errors v0.9.1
 ## explicit
 github.com/pkg/errors

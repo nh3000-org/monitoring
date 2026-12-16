@@ -1,9 +1,10 @@
-module github.com/nh3000-org/monitoring/cmd/snmp
+module nh3000-org
 
 go 1.26.2
 
 require (
 	github.com/gosnmp/gosnmp v1.47.0
+	github.com/nh3000-org/monitoring/cmd/snmp v0.0.0-20261216211736-696614dbbb92
 	github.com/pkg/errors v0.9.1
 	github.com/prometheus/procfs v0.23.0
 	github.com/shirou/gopsutil/v3 v3.24.5
