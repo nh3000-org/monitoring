@@ -27,6 +27,4 @@ echo "Create nats system"
 mkdir -p /opt/monitoring/nats/jetstream
 sudo cp nats-server /usr/local/bin/nats-server
 sudo nats-server -js --sd /opt/monitoring/nats/jetstream  
-nats stream add "LEAFSTREAM" --subjects "LEAF.>" --storage file 
-nats stream add "MASTERSTREAM" --subjects "MASTER.>" --storage file  
-nats stream list
+
