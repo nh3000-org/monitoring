@@ -9,6 +9,6 @@ echo "Generating mldsa public key..."
 openssl pkey -in mldsa-privatekey.pem -pubout -out mldsa-publickey.pem
 echo "Public key generated successfully."  
 echo "Generating mldsa self-signed certificate..."
-openssl req -new -x509 -key mldsa-privatekey.pem -out mldsa-certificate.pem -days 365 -subj "/C=US/ST=Florida/L=Crestview/O=NewHorizons3000/OU=Security/CN=nh3000.org"
+openssl req -new -x509 -days 11499 -key mldsa-privatekey.pem -out mldsa-certificate.pem -subj "/C=US/ST=Florida/L=Crestview/O=NewHorizons3000/OU=Security/CN=nh3000.org"
 echo "Self-signed certificate generated successfully."
 echo "All certificates generated successfully." 
