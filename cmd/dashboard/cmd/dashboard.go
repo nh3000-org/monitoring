@@ -20,21 +20,20 @@ package main
 
 import (
 	"context"
-	"encoding/json"
-	"fmt"
-	"log"
-	"os"
+
 	"runtime"
 	"strconv"
 	"strings"
 	"syscall"
 	"time"
+
 	tcell "github.com/gdamore/tcell/v2"
 	"github.com/nats-io/nats.go/jetstream"
 	"github.com/nh3000-org/monitoring/config"
 	"github.com/rivo/tview"
-	"github.com/shirou/gopsutil/v4/disk"
 	"github.com/shirou/gopsutil/v4/cpu"
+
+	//"github.com/shirou/gopsutil/v4/disk"
 	"github.com/shirou/gopsutil/v4/mem"
 )
 
@@ -62,52 +61,6 @@ var usage *diskUsage
 var usagehome *diskUsage
 var usageopt *diskUsage
 var v *mem.VirtualMemoryStat
-
-var jsondata []byte
-var readerr error
-var errunmarshal error
-
-func setup() bool {
-	var success bool = false
-
-	form := tview.NewForm().
-
-		AddInputField("NODEUUID", "", 30, nil, nil).
-		AddInputField("NODEALIAS", "", 30, nil, nil).
-		AddInputField("NatsCaroot", "", 30, nil, nil).
-		AddInputField("NatsCakey", "", 30, nil, nil).
-		AddInputField("NatsCaclient", "", 30, nil, nil).
-		AddInputField("NatsQueuePassword", "", 30, nil, nil).
-		AddButton("Save", func() { /* handle save */ }).
-		AddButton("Quit", func() { app.Stop() })	
-	tview.NewApplication().SetRoot(form, true).Run()
-	return success
-}
-func readPreferences() {
-	jsondata, readerr = os.ReadFile(config.PreferencesLocation)
-	if readerr != nil {
-		log.Println("ERROR Preferences readerr\nRunning setup... ", readerr)
-		if setup() {
-			log.Println("Setup complete.  Please restart the dashboard.")
-			os.Exit(0)
-		}
-	}
-	var cfg map[string]any
-	errunmarshal = json.Unmarshal(jsondata, &cfg)
-	if errunmarshal != nil {
-		log.Println("ERROR Preferences errunmarshal ", errunmarshal)
-	}
-	config.DBpassword = config.Decrypt(fmt.Sprintf("%v", cfg["DBPASSWORD"]), config.MySecret)
-	config.DBaddress = config.Decrypt(fmt.Sprintf("%v", cfg["DBADDRESS"]), config.MySecret)
-	config.DBuser = config.Decrypt(fmt.Sprintf("%v", cfg["DBUSER"]), config.MySecret)
-	config.NatsBucketType = config.Decrypt(fmt.Sprintf("%v", cfg["NatsBucketType"]), config.MySecret)
-	config.NatsCaroot = config.Decrypt(fmt.Sprintf("%v", cfg["NatsCaroot"]), config.MySecret)
-	config.NatsClientkey = config.Decrypt(fmt.Sprintf("%v", cfg["NatsCakey"]), config.MySecret)
-	config.NatsClientcert = config.Decrypt(fmt.Sprintf("%v", cfg["NatsCaclient"]), config.MySecret)
-	config.NatsQueuePassword = config.Decrypt(fmt.Sprintf("%v", cfg["NatsQueuePassword"]), config.MySecret)
-	config.NewNatsJS()
-	config.NewPGSQL()
-}
 
 var memoryStats runtime.MemStats
 var mcp tview.Table
@@ -299,27 +252,6 @@ func drawonair() {
 	onair.SetCell(6, 3, tview.NewTableCell("Position").SetTextColor(tcell.ColorYellow).SetAlign(tview.AlignLeft))
 	onair.SetCell(6, 4, tview.NewTableCell("Spins").SetTextColor(tcell.ColorYellow).SetAlign(tview.AlignLeft))
 
-	config.ScheduleGetPlan(DJJSON.SchedDay, DJJSON.SchedHour, DJJSON.SchedPosition)
-
-	onair.SetCell(7, 0, tview.NewTableCell(to16(config.SchedulePlan[0].Category)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-	onair.SetCell(7, 1, tview.NewTableCell(config.SchedulePlan[0].Days).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-	onair.SetCell(7, 2, tview.NewTableCell(config.SchedulePlan[0].Hours).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-	onair.SetCell(7, 3, tview.NewTableCell(config.SchedulePlan[0].Position).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-
-	onair.SetCell(8, 0, tview.NewTableCell(to16(config.SchedulePlan[1].Category)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-	onair.SetCell(8, 1, tview.NewTableCell(config.SchedulePlan[1].Days).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-	onair.SetCell(8, 2, tview.NewTableCell(config.SchedulePlan[1].Hours).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-	onair.SetCell(8, 3, tview.NewTableCell(config.SchedulePlan[1].Position).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-	
-	
-
-	onair.SetCell(9, 0, tview.NewTableCell(to16(config.SchedulePlan[2].Category)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-	onair.SetCell(9, 1, tview.NewTableCell(config.SchedulePlan[2].Days).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-	onair.SetCell(9, 2, tview.NewTableCell(config.SchedulePlan[2].Hours).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-	onair.SetCell(9, 3, tview.NewTableCell(config.SchedulePlan[2].Position).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-	
-	
-
 }
 
 var msgi int
@@ -364,226 +296,228 @@ func to16(s string) string {
 	}
 	return s
 }
-func doonair() {
 
-	ctxmain, ctxmaincan = context.WithCancel(context.Background())
-	if config.NatsBucketType == "mp3" {
-		mp3msg, mp3err = config.NATS.OnAirmp3.Watch(ctxmain, "OnAirmp3")
-		if mp3err != nil {
-			log.Println("ReceiveONAIRMP3", mp3err)
-			ctxmaincan()
-		}
-		for {
+/*
+	 func doonair() {
 
-			kve = <-mp3msg.Updates()
-			//log.Println("ReceiveONAIRMP3", kve)
-			if kve != nil {
-				errum = json.Unmarshal(kve.Value(), &DJJSON)
-				if errum != nil {
-					log.Println("DJ ReceiveONAIRMP3", errum)
-				}
-				runtime.GC()
-				runtime.ReadMemStats(&memoryStats)
+		ctxmain, ctxmaincan = context.WithCancel(context.Background())
+		if config.NatsBucketType == "mp3" {
+			mp3msg, mp3err = config.NATS.OnAirmp3.Watch(ctxmain, "OnAirmp3")
+			if mp3err != nil {
+				log.Println("ReceiveONAIRMP3", mp3err)
+				ctxmaincan()
+			}
+			for {
 
-				ttp, _ = strconv.ParseFloat(DJJSON.Length, 64)
-				go countdown(ttp)
-				app.QueueUpdateDraw(func() {
+				kve = <-mp3msg.Updates()
+				//log.Println("ReceiveONAIRMP3", kve)
+				if kve != nil {
+					errum = json.Unmarshal(kve.Value(), &DJJSON)
+					if errum != nil {
+						log.Println("DJ ReceiveONAIRMP3", errum)
+					}
 					runtime.GC()
 					runtime.ReadMemStats(&memoryStats)
-					v, _ = mem.VirtualMemory()
-					vtotal = strconv.FormatUint(v.Total/1024/1024, 10)
-					vfree = strconv.FormatUint(v.Free/1024/1024, 10)
-					vusedpercent = strconv.FormatFloat(v.UsedPercent, 'f', 2, 64)
-					runtime.ReadMemStats(&memoryStats)
-					cpupercent, _ = cpu.Percent(time.Second, true)
-					vcpupercent = strconv.FormatFloat(cpupercent[0], 'f', 2, 64)
-					usage, _ = disk.Usage("/")
-					usagehome, _ = disk.Usage("/home")
-					usageopt, _ = disk.Usage("/opt")
-					mcp.SetCell(1, 1, tview.NewTableCell(vtotal).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					mcp.SetCell(2, 1, tview.NewTableCell(vfree).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					mcp.SetCell(3, 1, tview.NewTableCell(vcpupercent).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
 
-					mcp.SetCell(5, 1, tview.NewTableCell(vusedpercent).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+					ttp, _ = strconv.ParseFloat(DJJSON.Length, 64)
+					go countdown(ttp)
+					app.QueueUpdateDraw(func() {
+						runtime.GC()
+						runtime.ReadMemStats(&memoryStats)
+						v, _ = mem.VirtualMemory()
+						vtotal = strconv.FormatUint(v.Total/1024/1024, 10)
+						vfree = strconv.FormatUint(v.Free/1024/1024, 10)
+						vusedpercent = strconv.FormatFloat(v.UsedPercent, 'f', 2, 64)
+						runtime.ReadMemStats(&memoryStats)
+						cpupercent, _ = cpu.Percent(time.Second, true)
+						vcpupercent = strconv.FormatFloat(cpupercent[0], 'f', 2, 64)
+						usage, _ = disk.Usage("/")
+						usagehome, _ = disk.Usage("/home")
+						usageopt, _ = disk.Usage("/opt")
+						mcp.SetCell(1, 1, tview.NewTableCell(vtotal).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						mcp.SetCell(2, 1, tview.NewTableCell(vfree).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						mcp.SetCell(3, 1, tview.NewTableCell(vcpupercent).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
 
-					mcp.SetCell(7, 1, tview.NewTableCell(strconv.FormatUint(memoryStats.Alloc/1024, 10)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						mcp.SetCell(5, 1, tview.NewTableCell(vusedpercent).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
 
-					mcp.SetCell(9, 1, tview.NewTableCell(strconv.FormatUint(usage.Total/1024/1024, 10)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					mcp.SetCell(10, 1, tview.NewTableCell(strconv.FormatUint(usage.Used/1024/1024, 10)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					mcp.SetCell(11, 1, tview.NewTableCell(strconv.FormatUint(usage.Free/1024/1024, 10)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						mcp.SetCell(7, 1, tview.NewTableCell(strconv.FormatUint(memoryStats.Alloc/1024, 10)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
 
-					mcp.SetCell(13, 1, tview.NewTableCell(strconv.FormatUint(usagehome.Total/1024/1024, 10)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					mcp.SetCell(14, 1, tview.NewTableCell(strconv.FormatUint(usagehome.Used/1024/1024, 10)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					mcp.SetCell(15, 1, tview.NewTableCell(strconv.FormatUint(usagehome.Free/1024/1024, 10)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						mcp.SetCell(9, 1, tview.NewTableCell(strconv.FormatUint(usage.Total/1024/1024, 10)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						mcp.SetCell(10, 1, tview.NewTableCell(strconv.FormatUint(usage.Used/1024/1024, 10)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						mcp.SetCell(11, 1, tview.NewTableCell(strconv.FormatUint(usage.Free/1024/1024, 10)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
 
-					mcp.SetCell(17, 1, tview.NewTableCell(strconv.FormatUint(usageopt.Total/1024/1024, 10)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					mcp.SetCell(18, 1, tview.NewTableCell(strconv.FormatUint(usageopt.Used/1024/1024, 10)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					mcp.SetCell(19, 1, tview.NewTableCell(strconv.FormatUint(usageopt.Free/1024/1024, 10)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						mcp.SetCell(13, 1, tview.NewTableCell(strconv.FormatUint(usagehome.Total/1024/1024, 10)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						mcp.SetCell(14, 1, tview.NewTableCell(strconv.FormatUint(usagehome.Used/1024/1024, 10)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						mcp.SetCell(15, 1, tview.NewTableCell(strconv.FormatUint(usagehome.Free/1024/1024, 10)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
 
-					onair.SetCell(1, 1, tview.NewTableCell(to16(DJJSON.Artist)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					onair.SetCell(1, 2, tview.NewTableCell(to16(DJJSON.Song)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					onair.SetCell(1, 3, tview.NewTableCell(to16(DJJSON.Album)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					if strings.HasPrefix("DJ", DJJSON.SchedCategory) && (DJJSON.Length == "0" || DJJSON.Length == "00") {
-						DJJSON.Length = "300"
-					}
-					if strings.HasPrefix("NWS", DJJSON.SchedCategory) && (DJJSON.Length == "0" || DJJSON.Length == "00") {
-						DJJSON.Length = "60"
-					}
-					onair.SetCell(1, 4, tview.NewTableCell(DJJSON.Length).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					onair.SetCell(4, 0, tview.NewTableCell(to16(DJJSON.SchedCategory)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					onair.SetCell(4, 1, tview.NewTableCell(DJJSON.SchedDay).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					onair.SetCell(4, 2, tview.NewTableCell(DJJSON.SchedHour).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					if DJJSON.SchedPosition == "0" || DJJSON.SchedPosition == "00" {
-						DJJSON.SchedPosition = "99"
-					}
-					onair.SetCell(4, 3, tview.NewTableCell(DJJSON.SchedPosition).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					onair.SetCell(4, 4, tview.NewTableCell(DJJSON.SchedSpinsToPlay).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					onair.SetCell(4, 5, tview.NewTableCell(DJJSON.SchedSpinsLefToPlay).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						mcp.SetCell(17, 1, tview.NewTableCell(strconv.FormatUint(usageopt.Total/1024/1024, 10)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						mcp.SetCell(18, 1, tview.NewTableCell(strconv.FormatUint(usageopt.Used/1024/1024, 10)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						mcp.SetCell(19, 1, tview.NewTableCell(strconv.FormatUint(usageopt.Free/1024/1024, 10)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
 
-					// header r,c
-					onair.SetCell(6, 0, tview.NewTableCell("Category").SetTextColor(tcell.ColorYellow).SetAlign(tview.AlignLeft))
-					onair.SetCell(6, 1, tview.NewTableCell("Day").SetTextColor(tcell.ColorYellow).SetAlign(tview.AlignLeft))
-					onair.SetCell(6, 2, tview.NewTableCell("Hour").SetTextColor(tcell.ColorYellow).SetAlign(tview.AlignLeft))
-					onair.SetCell(6, 3, tview.NewTableCell("Position").SetTextColor(tcell.ColorYellow).SetAlign(tview.AlignLeft))
-					onair.SetCell(6, 4, tview.NewTableCell("Spins").SetTextColor(tcell.ColorYellow).SetAlign(tview.AlignLeft))
+						onair.SetCell(1, 1, tview.NewTableCell(to16(DJJSON.Artist)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						onair.SetCell(1, 2, tview.NewTableCell(to16(DJJSON.Song)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						onair.SetCell(1, 3, tview.NewTableCell(to16(DJJSON.Album)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						if strings.HasPrefix("DJ", DJJSON.SchedCategory) && (DJJSON.Length == "0" || DJJSON.Length == "00") {
+							DJJSON.Length = "300"
+						}
+						if strings.HasPrefix("NWS", DJJSON.SchedCategory) && (DJJSON.Length == "0" || DJJSON.Length == "00") {
+							DJJSON.Length = "60"
+						}
+						onair.SetCell(1, 4, tview.NewTableCell(DJJSON.Length).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						onair.SetCell(4, 0, tview.NewTableCell(to16(DJJSON.SchedCategory)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						onair.SetCell(4, 1, tview.NewTableCell(DJJSON.SchedDay).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						onair.SetCell(4, 2, tview.NewTableCell(DJJSON.SchedHour).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						if DJJSON.SchedPosition == "0" || DJJSON.SchedPosition == "00" {
+							DJJSON.SchedPosition = "99"
+						}
+						onair.SetCell(4, 3, tview.NewTableCell(DJJSON.SchedPosition).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						onair.SetCell(4, 4, tview.NewTableCell(DJJSON.SchedSpinsToPlay).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						onair.SetCell(4, 5, tview.NewTableCell(DJJSON.SchedSpinsLefToPlay).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
 
-					config.ScheduleGetPlan(DJJSON.SchedDay, DJJSON.SchedHour, DJJSON.SchedPosition)
+						// header r,c
+						onair.SetCell(6, 0, tview.NewTableCell("Category").SetTextColor(tcell.ColorYellow).SetAlign(tview.AlignLeft))
+						onair.SetCell(6, 1, tview.NewTableCell("Day").SetTextColor(tcell.ColorYellow).SetAlign(tview.AlignLeft))
+						onair.SetCell(6, 2, tview.NewTableCell("Hour").SetTextColor(tcell.ColorYellow).SetAlign(tview.AlignLeft))
+						onair.SetCell(6, 3, tview.NewTableCell("Position").SetTextColor(tcell.ColorYellow).SetAlign(tview.AlignLeft))
+						onair.SetCell(6, 4, tview.NewTableCell("Spins").SetTextColor(tcell.ColorYellow).SetAlign(tview.AlignLeft))
 
-					onair.SetCell(7, 0, tview.NewTableCell(to16(config.SchedulePlan[0].Category)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					onair.SetCell(7, 1, tview.NewTableCell(config.SchedulePlan[0].Days).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					onair.SetCell(7, 2, tview.NewTableCell(config.SchedulePlan[0].Hours).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					onair.SetCell(7, 3, tview.NewTableCell(config.SchedulePlan[0].Position).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					nextspins1 = strconv.Itoa(config.SchedulePlan[0].Spinstoplay)
-					onair.SetCell(7, 4, tview.NewTableCell(nextspins1).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						config.ScheduleGetPlan(DJJSON.SchedDay, DJJSON.SchedHour, DJJSON.SchedPosition)
 
-					onair.SetCell(8, 0, tview.NewTableCell(to16(config.SchedulePlan[1].Category)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					onair.SetCell(8, 1, tview.NewTableCell(config.SchedulePlan[1].Days).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					onair.SetCell(8, 2, tview.NewTableCell(config.SchedulePlan[1].Hours).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					onair.SetCell(8, 3, tview.NewTableCell(config.SchedulePlan[1].Position).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					nextspins2 = strconv.Itoa(config.SchedulePlan[1].Spinstoplay)
-					onair.SetCell(8, 4, tview.NewTableCell(nextspins2).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						onair.SetCell(7, 0, tview.NewTableCell(to16(config.SchedulePlan[0].Category)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						onair.SetCell(7, 1, tview.NewTableCell(config.SchedulePlan[0].Days).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						onair.SetCell(7, 2, tview.NewTableCell(config.SchedulePlan[0].Hours).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						onair.SetCell(7, 3, tview.NewTableCell(config.SchedulePlan[0].Position).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						nextspins1 = strconv.Itoa(config.SchedulePlan[0].Spinstoplay)
+						onair.SetCell(7, 4, tview.NewTableCell(nextspins1).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
 
-					onair.SetCell(9, 0, tview.NewTableCell(to16(config.SchedulePlan[2].Category)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					onair.SetCell(9, 1, tview.NewTableCell(config.SchedulePlan[2].Days).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					onair.SetCell(9, 2, tview.NewTableCell(config.SchedulePlan[2].Hours).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					onair.SetCell(9, 3, tview.NewTableCell(config.SchedulePlan[2].Position).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					nextspins3 = strconv.Itoa(config.SchedulePlan[2].Spinstoplay)
-					onair.SetCell(9, 4, tview.NewTableCell(nextspins3).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						onair.SetCell(8, 0, tview.NewTableCell(to16(config.SchedulePlan[1].Category)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						onair.SetCell(8, 1, tview.NewTableCell(config.SchedulePlan[1].Days).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						onair.SetCell(8, 2, tview.NewTableCell(config.SchedulePlan[1].Hours).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						onair.SetCell(8, 3, tview.NewTableCell(config.SchedulePlan[1].Position).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						nextspins2 = strconv.Itoa(config.SchedulePlan[1].Spinstoplay)
+						onair.SetCell(8, 4, tview.NewTableCell(nextspins2).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
 
-				})
+						onair.SetCell(9, 0, tview.NewTableCell(to16(config.SchedulePlan[2].Category)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						onair.SetCell(9, 1, tview.NewTableCell(config.SchedulePlan[2].Days).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						onair.SetCell(9, 2, tview.NewTableCell(config.SchedulePlan[2].Hours).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						onair.SetCell(9, 3, tview.NewTableCell(config.SchedulePlan[2].Position).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						nextspins3 = strconv.Itoa(config.SchedulePlan[2].Spinstoplay)
+						onair.SetCell(9, 4, tview.NewTableCell(nextspins3).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+
+					})
+				}
 			}
 		}
-	}
-	if config.NatsBucketType == "wav" {
-		wavmsg, waverr = config.NATS.OnAirwav.Watch(ctxmain, "OnAirwav")
-		if waverr != nil {
-			log.Println("ReceiveONAIRWAV", waverr)
-		}
-		for {
+		if config.NatsBucketType == "wav" {
+			wavmsg, waverr = config.NATS.OnAirwav.Watch(ctxmain, "OnAirwav")
+			if waverr != nil {
+				log.Println("ReceiveONAIRWAV", waverr)
+			}
+			for {
 
-			kve = <-wavmsg.Updates()
-			//log.Println("ReceiveONAIRMP3", kve)
-			if kve != nil {
-				errum = json.Unmarshal(kve.Value(), &DJJSON)
-				if errum != nil {
-					log.Println("DJ ReceiveONAIRWAV", errum)
-				}
-				runtime.GC()
-				runtime.ReadMemStats(&memoryStats)
-				ttp, _ = strconv.ParseFloat(DJJSON.Length, 64)
-				go countdown(ttp)
-				app.QueueUpdateDraw(func() {
+				kve = <-wavmsg.Updates()
+				//log.Println("ReceiveONAIRMP3", kve)
+				if kve != nil {
+					errum = json.Unmarshal(kve.Value(), &DJJSON)
+					if errum != nil {
+						log.Println("DJ ReceiveONAIRWAV", errum)
+					}
 					runtime.GC()
 					runtime.ReadMemStats(&memoryStats)
-					v, _ = mem.VirtualMemory()
-					vtotal = strconv.FormatUint(v.Total/1024/1024, 10)
-					vfree = strconv.FormatUint(v.Free/1024/1024, 10)
-					vusedpercent = strconv.FormatFloat(v.UsedPercent, 'f', 2, 64)
-					runtime.ReadMemStats(&memoryStats)
-					cpupercent, _ = cpu.Percent(time.Second, true)
-					vcpupercent = strconv.FormatFloat(cpupercent[0], 'f', 2, 64)
-					usage, _ = disk.Usage("/")
-					usagehome, _ = disk.Usage("/home")
-					usageopt, _ = disk.Usage("/opt")
-					mcp.SetCell(1, 1, tview.NewTableCell(vtotal).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					mcp.SetCell(2, 1, tview.NewTableCell(vfree).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					mcp.SetCell(3, 1, tview.NewTableCell(vcpupercent).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+					ttp, _ = strconv.ParseFloat(DJJSON.Length, 64)
+					go countdown(ttp)
+					app.QueueUpdateDraw(func() {
+						runtime.GC()
+						runtime.ReadMemStats(&memoryStats)
+						v, _ = mem.VirtualMemory()
+						vtotal = strconv.FormatUint(v.Total/1024/1024, 10)
+						vfree = strconv.FormatUint(v.Free/1024/1024, 10)
+						vusedpercent = strconv.FormatFloat(v.UsedPercent, 'f', 2, 64)
+						runtime.ReadMemStats(&memoryStats)
+						cpupercent, _ = cpu.Percent(time.Second, true)
+						vcpupercent = strconv.FormatFloat(cpupercent[0], 'f', 2, 64)
+						usage, _ = disk.Usage("/")
+						usagehome, _ = disk.Usage("/home")
+						usageopt, _ = disk.Usage("/opt")
+						mcp.SetCell(1, 1, tview.NewTableCell(vtotal).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						mcp.SetCell(2, 1, tview.NewTableCell(vfree).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						mcp.SetCell(3, 1, tview.NewTableCell(vcpupercent).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
 
-					mcp.SetCell(5, 1, tview.NewTableCell(vusedpercent).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						mcp.SetCell(5, 1, tview.NewTableCell(vusedpercent).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
 
-					mcp.SetCell(7, 1, tview.NewTableCell(strconv.FormatUint(memoryStats.Alloc/1024, 10)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						mcp.SetCell(7, 1, tview.NewTableCell(strconv.FormatUint(memoryStats.Alloc/1024, 10)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
 
-					mcp.SetCell(9, 1, tview.NewTableCell(strconv.FormatUint(usage.Total/1024/1024, 10)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					mcp.SetCell(10, 1, tview.NewTableCell(strconv.FormatUint(usage.Used/1024/1024, 10)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					mcp.SetCell(11, 1, tview.NewTableCell(strconv.FormatUint(usage.Free/1024/1024, 10)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						mcp.SetCell(9, 1, tview.NewTableCell(strconv.FormatUint(usage.Total/1024/1024, 10)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						mcp.SetCell(10, 1, tview.NewTableCell(strconv.FormatUint(usage.Used/1024/1024, 10)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						mcp.SetCell(11, 1, tview.NewTableCell(strconv.FormatUint(usage.Free/1024/1024, 10)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
 
-					mcp.SetCell(13, 1, tview.NewTableCell(strconv.FormatUint(usagehome.Total/1024/1024, 10)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					mcp.SetCell(14, 1, tview.NewTableCell(strconv.FormatUint(usagehome.Used/1024/1024, 10)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					mcp.SetCell(15, 1, tview.NewTableCell(strconv.FormatUint(usagehome.Free/1024/1024, 10)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						mcp.SetCell(13, 1, tview.NewTableCell(strconv.FormatUint(usagehome.Total/1024/1024, 10)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						mcp.SetCell(14, 1, tview.NewTableCell(strconv.FormatUint(usagehome.Used/1024/1024, 10)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						mcp.SetCell(15, 1, tview.NewTableCell(strconv.FormatUint(usagehome.Free/1024/1024, 10)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
 
-					mcp.SetCell(17, 1, tview.NewTableCell(strconv.FormatUint(usageopt.Total/1024/1024, 10)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					mcp.SetCell(18, 1, tview.NewTableCell(strconv.FormatUint(usageopt.Used/1024/1024, 10)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					mcp.SetCell(19, 1, tview.NewTableCell(strconv.FormatUint(usageopt.Free/1024/1024, 10)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						mcp.SetCell(17, 1, tview.NewTableCell(strconv.FormatUint(usageopt.Total/1024/1024, 10)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						mcp.SetCell(18, 1, tview.NewTableCell(strconv.FormatUint(usageopt.Used/1024/1024, 10)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						mcp.SetCell(19, 1, tview.NewTableCell(strconv.FormatUint(usageopt.Free/1024/1024, 10)).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
 
-					onair.SetCell(1, 1, tview.NewTableCell(DJJSON.Artist).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					onair.SetCell(1, 2, tview.NewTableCell(DJJSON.Song).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					onair.SetCell(1, 3, tview.NewTableCell(DJJSON.Album).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					if strings.HasPrefix("DJ", DJJSON.SchedCategory) && (DJJSON.Length == "0" || DJJSON.Length == "00") {
-						DJJSON.Length = "300"
-					}
-					if strings.HasPrefix("NWS", DJJSON.SchedCategory) && (DJJSON.Length == "0" || DJJSON.Length == "00") {
-						DJJSON.Length = "60"
-					}
-					onair.SetCell(1, 4, tview.NewTableCell(DJJSON.Length).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					onair.SetCell(4, 0, tview.NewTableCell(DJJSON.SchedCategory).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					onair.SetCell(4, 1, tview.NewTableCell(DJJSON.SchedDay).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					onair.SetCell(4, 2, tview.NewTableCell(DJJSON.SchedHour).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					if DJJSON.SchedPosition == "0" || DJJSON.SchedPosition == "00" {
-						DJJSON.SchedPosition = "99"
-					}
-					onair.SetCell(4, 3, tview.NewTableCell(DJJSON.SchedPosition).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					onair.SetCell(4, 4, tview.NewTableCell(DJJSON.SchedSpinsToPlay).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					onair.SetCell(4, 5, tview.NewTableCell(DJJSON.SchedSpinsLefToPlay).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						onair.SetCell(1, 1, tview.NewTableCell(DJJSON.Artist).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						onair.SetCell(1, 2, tview.NewTableCell(DJJSON.Song).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						onair.SetCell(1, 3, tview.NewTableCell(DJJSON.Album).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						if strings.HasPrefix("DJ", DJJSON.SchedCategory) && (DJJSON.Length == "0" || DJJSON.Length == "00") {
+							DJJSON.Length = "300"
+						}
+						if strings.HasPrefix("NWS", DJJSON.SchedCategory) && (DJJSON.Length == "0" || DJJSON.Length == "00") {
+							DJJSON.Length = "60"
+						}
+						onair.SetCell(1, 4, tview.NewTableCell(DJJSON.Length).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						onair.SetCell(4, 0, tview.NewTableCell(DJJSON.SchedCategory).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						onair.SetCell(4, 1, tview.NewTableCell(DJJSON.SchedDay).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						onair.SetCell(4, 2, tview.NewTableCell(DJJSON.SchedHour).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						if DJJSON.SchedPosition == "0" || DJJSON.SchedPosition == "00" {
+							DJJSON.SchedPosition = "99"
+						}
+						onair.SetCell(4, 3, tview.NewTableCell(DJJSON.SchedPosition).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						onair.SetCell(4, 4, tview.NewTableCell(DJJSON.SchedSpinsToPlay).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						onair.SetCell(4, 5, tview.NewTableCell(DJJSON.SchedSpinsLefToPlay).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
 
-					// header r,c
-					onair.SetCell(6, 0, tview.NewTableCell("Category").SetTextColor(tcell.ColorYellow).SetAlign(tview.AlignLeft))
-					onair.SetCell(6, 1, tview.NewTableCell("Day").SetTextColor(tcell.ColorYellow).SetAlign(tview.AlignLeft))
-					onair.SetCell(6, 2, tview.NewTableCell("Hour").SetTextColor(tcell.ColorYellow).SetAlign(tview.AlignLeft))
-					onair.SetCell(6, 3, tview.NewTableCell("Position").SetTextColor(tcell.ColorYellow).SetAlign(tview.AlignLeft))
-					onair.SetCell(6, 4, tview.NewTableCell("Spins").SetTextColor(tcell.ColorYellow).SetAlign(tview.AlignLeft))
+						// header r,c
+						onair.SetCell(6, 0, tview.NewTableCell("Category").SetTextColor(tcell.ColorYellow).SetAlign(tview.AlignLeft))
+						onair.SetCell(6, 1, tview.NewTableCell("Day").SetTextColor(tcell.ColorYellow).SetAlign(tview.AlignLeft))
+						onair.SetCell(6, 2, tview.NewTableCell("Hour").SetTextColor(tcell.ColorYellow).SetAlign(tview.AlignLeft))
+						onair.SetCell(6, 3, tview.NewTableCell("Position").SetTextColor(tcell.ColorYellow).SetAlign(tview.AlignLeft))
+						onair.SetCell(6, 4, tview.NewTableCell("Spins").SetTextColor(tcell.ColorYellow).SetAlign(tview.AlignLeft))
 
-					config.ScheduleGetPlan(DJJSON.SchedDay, DJJSON.SchedHour, DJJSON.SchedPosition)
+						config.ScheduleGetPlan(DJJSON.SchedDay, DJJSON.SchedHour, DJJSON.SchedPosition)
 
-					onair.SetCell(7, 0, tview.NewTableCell(config.SchedulePlan[0].Category).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					onair.SetCell(7, 1, tview.NewTableCell(config.SchedulePlan[0].Days).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					onair.SetCell(7, 2, tview.NewTableCell(config.SchedulePlan[0].Hours).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					onair.SetCell(7, 3, tview.NewTableCell(config.SchedulePlan[0].Position).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					nextspins1 = strconv.Itoa(config.SchedulePlan[0].Spinstoplay)
-					onair.SetCell(7, 4, tview.NewTableCell(nextspins1).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						onair.SetCell(7, 0, tview.NewTableCell(config.SchedulePlan[0].Category).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						onair.SetCell(7, 1, tview.NewTableCell(config.SchedulePlan[0].Days).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						onair.SetCell(7, 2, tview.NewTableCell(config.SchedulePlan[0].Hours).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						onair.SetCell(7, 3, tview.NewTableCell(config.SchedulePlan[0].Position).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						nextspins1 = strconv.Itoa(config.SchedulePlan[0].Spinstoplay)
+						onair.SetCell(7, 4, tview.NewTableCell(nextspins1).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
 
-					onair.SetCell(8, 0, tview.NewTableCell(config.SchedulePlan[1].Category).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					onair.SetCell(8, 1, tview.NewTableCell(config.SchedulePlan[1].Days).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					onair.SetCell(8, 2, tview.NewTableCell(config.SchedulePlan[1].Hours).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					onair.SetCell(8, 3, tview.NewTableCell(config.SchedulePlan[1].Position).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					nextspins2 = strconv.Itoa(config.SchedulePlan[1].Spinstoplay)
-					onair.SetCell(8, 4, tview.NewTableCell(nextspins2).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						onair.SetCell(8, 0, tview.NewTableCell(config.SchedulePlan[1].Category).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						onair.SetCell(8, 1, tview.NewTableCell(config.SchedulePlan[1].Days).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						onair.SetCell(8, 2, tview.NewTableCell(config.SchedulePlan[1].Hours).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						onair.SetCell(8, 3, tview.NewTableCell(config.SchedulePlan[1].Position).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						nextspins2 = strconv.Itoa(config.SchedulePlan[1].Spinstoplay)
+						onair.SetCell(8, 4, tview.NewTableCell(nextspins2).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
 
-					onair.SetCell(9, 0, tview.NewTableCell(config.SchedulePlan[2].Category).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					onair.SetCell(9, 1, tview.NewTableCell(config.SchedulePlan[2].Days).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					onair.SetCell(9, 2, tview.NewTableCell(config.SchedulePlan[2].Hours).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					onair.SetCell(9, 3, tview.NewTableCell(config.SchedulePlan[2].Position).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
-					nextspins3 = strconv.Itoa(config.SchedulePlan[2].Spinstoplay)
-					onair.SetCell(9, 4, tview.NewTableCell(nextspins3).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						onair.SetCell(9, 0, tview.NewTableCell(config.SchedulePlan[2].Category).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						onair.SetCell(9, 1, tview.NewTableCell(config.SchedulePlan[2].Days).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						onair.SetCell(9, 2, tview.NewTableCell(config.SchedulePlan[2].Hours).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						onair.SetCell(9, 3, tview.NewTableCell(config.SchedulePlan[2].Position).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
+						nextspins3 = strconv.Itoa(config.SchedulePlan[2].Spinstoplay)
+						onair.SetCell(9, 4, tview.NewTableCell(nextspins3).SetTextColor(tcell.ColorGreen).SetAlign(tview.AlignLeft))
 
-				})
+					})
+				}
 			}
 		}
-	}
 
 }
-
+*/
 func main() {
-	readPreferences()
+	config.ReadPreferences()
 	app = tview.NewApplication()
 	flex = tview.NewFlex()
 	mcp = *tview.NewTable()
@@ -599,7 +533,7 @@ func main() {
 	drawonair()
 	flex.AddItem(&onair, 0, 3, false)
 
-	go doonair()
+	//go doonair()
 	msgv = *tview.NewTextView()
 	msgv.SetWordWrap(true)
 	msgv.SetBorder(true)

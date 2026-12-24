@@ -1,13 +1,17 @@
 package config
 
 import (
+	"encoding/json"
 	"errors"
+	"fmt"
 	"log"
 	"net/url"
 	"os"
-
 	"strings"
 	"time"
+
+	//tcell "github.com/gdamore/tcell/v2"
+	"github.com/rivo/tview"
 )
 
 /*
@@ -25,7 +29,6 @@ var NODEALIAS = "default"
 var NATS = &Natsjs{}
 var PreferencesLocation = "/opt/monitoring/preferences.json"
 var HashLocation = "/opt/monitoring/config.hash"
-
 
 var NATSREPORT = &NatsjsREPORT{}
 var NatsServer = "nats://192.168.88.232:4222"
@@ -52,8 +55,6 @@ var NatsQueueDurable = "snatsdurable"
 var NatsNodeUUID string
 var NatsAlias string
 
-
-
 // default encryption
 var KeyAes = []byte{35, 46, 57, 24, 85, 35, 24, 74, 87, 35, 88, 98, 66, 32, 14, 05}  // must be 16 bytes
 var KeyHmac = []byte{36, 45, 53, 21, 87, 35, 24, 74, 87, 35, 88, 98, 66, 32, 14, 05} // must be 16 bytes
@@ -62,7 +63,48 @@ const Password = "123456"                                                       
 var PasswordHash string
 var PreferedLanguage string
 
+// vars for setup
+var app *tview.Application
+var rpdata []byte
+var rperr error
+var rperrunmarshal error
 
+func setup() bool {
+	var success bool = false
+
+	form := tview.NewForm().
+		AddInputField("NODEUUID", "", 30, nil, nil).
+		AddInputField("NODEALIAS", "", 30, nil, nil).
+		AddInputField("NatsCaroot", "", 30, nil, nil).
+		AddInputField("NatsCakey", "", 30, nil, nil).
+		AddInputField("NatsCaclient", "", 30, nil, nil).
+		AddInputField("NatsQueuePassword", "", 30, nil, nil).
+		AddButton("Save", func() { /* handle save */ }).
+		AddButton("Quit", func() { app.Stop() })
+	tview.NewApplication().SetRoot(form, true).Run()
+	return success
+}
+func ReadPreferences() {
+	rpdata, rperr = os.ReadFile(PreferencesLocation)
+	if rperr != nil {
+		log.Println("ERROR Preferences readerr\nRunning setup... ", rperr)
+		if setup() {
+			log.Println("Setup complete.  Please restart the dashboard.")
+			os.Exit(0)
+		}
+	}
+	var cfg map[string]any
+	rperrunmarshal = json.Unmarshal(rpdata, &cfg)
+	if rperrunmarshal != nil {
+		log.Println("ERROR Preferences err unmarshal ", rperrunmarshal)
+	}
+	NatsCaroot = Decrypt(fmt.Sprintf("%v", cfg["NatsCaroot"]), MySecret)
+	NatsClientkey = Decrypt(fmt.Sprintf("%v", cfg["NatsCakey"]), MySecret)
+	NatsClientcert = Decrypt(fmt.Sprintf("%v", cfg["NatsCaclient"]), MySecret)
+	NatsQueuePassword = Decrypt(fmt.Sprintf("%v", cfg["NatsQueuePassword"]), MySecret)
+	NewNatsJS()
+
+}
 
 func GetDateTime(offsethours string) string {
 	ct := time.Now()

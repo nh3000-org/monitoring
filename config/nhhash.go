@@ -1,57 +1,42 @@
 package config
 
 import (
+	"errors"
 	"log"
 	"os"
 
-
-
-	"fyne.io/fyne/v2/storage"
 	"golang.org/x/crypto/bcrypt"
 )
 
-// create and load hash
-func LoadHashWithDefault(filename string, password string) (string, bool) {
-
-	nhexists, _ := storage.Exists(DataStore(filename))
-	if !nhexists {
-		log.Println("err ")
-		pwh, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
-		if err != nil {
-			log.Println("err ", err)
-			return GetLangs("hash-err2"), true
-		}
-		wrt, errwrite := storage.Writer(DataStore(filename))
-		_, err2 := wrt.Write([]byte(pwh))
-		if errwrite != nil || err2 != nil {
-			log.Println("err ", err, " errwrite ", errwrite)
-			return GetLangs("hash-err1"), true
-		}
-		//Hash = string(pwh)
-		return string(pwh), false
-	}
-	ph, errf := os.ReadFile(DataStore(filename).Path())
-	if errf != nil {
-		return GetLangs("hash-err3"), true
-	}
-
-	return string(ph), false
+func exists(path string) bool {
+	_, err := os.Stat(path)
+	return !errors.Is(err, os.ErrNotExist)
 }
 
-// save hash
-func SaveHash(filename string, hash string) (string, bool) {
+// create and load hash
+var PasswordHashString = ""
 
-	errf := storage.Delete(DataStore(filename))
+func LoadHashWithDefault(filename string, password string) string {
+	// check if hash file exists
+
+	if !exists(filename) {
+		log.Println("err ")
+		PasswordHashString, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+		if err != nil {
+			log.Fatal("LoadHashWithDefault ERROR ", err)
+
+		}
+		if err := os.WriteFile(filename, PasswordHashString, 0644); err != nil {
+			log.Fatal("LoadHashWithDefault ERROR " + err.Error())
+		}
+		return string(PasswordHashString)
+	}
+	PasswordHashString, errf := os.ReadFile(filename)
 	if errf != nil {
-		return GetLangs("hash-err3"), true
-	}
-	wrt, errwrite := storage.Writer(DataStore(filename))
-	_, err2 := wrt.Write([]byte(hash))
-	if errwrite != nil || err2 != nil {
-		return GetLangs("hash-err2"), true
+		log.Fatal("LoadHashWithDefault ERROR")
 	}
 
-	return hash, false
+	return string(PasswordHashString)
 }
 
 // hash and salt

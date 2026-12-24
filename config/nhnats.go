@@ -12,7 +12,7 @@ import (
 	"log"
 	"net"
 	"os"
-	"strconv"
+
 	"strings"
 	"time"
 
@@ -87,17 +87,13 @@ func NewNatsJS() error {
 	}
 	natsconnect, natsconnecterr := natsopts.Connect()
 	if natsconnecterr != nil {
-		if FyneMessageWin != nil {
-			FyneMessageWin.SetTitle(getLangsNats("ms-snd") + " " + getLangsNats("ms-err7") + natsconnecterr.Error())
-		}
+
 		log.Println("NewNatsJS 1 connect" + getLangsNats("ms-snd") + " " + getLangsNats("ms-err7") + natsconnecterr.Error())
 	}
 
 	njsjetstream, njsjetstreamerr := jetstream.New(natsconnect)
 	if njsjetstreamerr != nil {
-		if FyneMessageWin != nil {
-			FyneMessageWin.SetTitle(getLangsNats("ms-snd") + getLangsNats("ms-err7") + njsjetstreamerr.Error())
-		}
+
 		log.Println("NewNatsJS 2 jetstreamnew ", getLangsNats("ms-eraj"), njsjetstreamerr)
 	}
 
@@ -122,9 +118,7 @@ func NewNatsJS() error {
 	}
 	natsconnectobject, natsconnecterrmissing := natsoptsobject.Connect()
 	if natsconnecterrmissing != nil {
-		if FyneMessageWin != nil {
-			FyneMessageWin.SetTitle(getLangsNats("ms-snd") + " " + getLangsNats("ms-err7") + natsconnecterrmissing.Error())
-		}
+
 		log.Println("SetupNATS 4 object connect" + getLangsNats("ms-snd") + " " + getLangsNats("ms-err7") + natsconnecterrmissing.Error())
 	}
 
@@ -567,9 +561,8 @@ func Send(subject, m, alias string) bool {
 	jsonmsg, jsonerr := json.Marshal(EncMessage)
 
 	if jsonerr != nil {
-		if FyneMessageWin != nil {
-			FyneMessageWin.SetTitle(getLangsNats("ms-err8") + jsonerr.Error())
-		}
+
+		log.Println("nats.Send error", jsonerr)
 	}
 
 	_, errpub := NATS.Jetstream.Publish(sndctx, subject, []byte(Encrypt(string(jsonmsg), NatsQueuePassword)))
@@ -644,9 +637,7 @@ func SetupNATS() {
 	}
 	natsconnectmissing, connecterrmissing = natsoptsmissing.Connect()
 	if connecterrmissing != nil {
-		if FyneMessageWin != nil {
-			FyneMessageWin.SetTitle(getLangsNats("ms-snd") + " " + getLangsNats("ms-err7") + connecterrmissing.Error())
-		}
+
 		log.Println("SetupNATS connect" + getLangsNats("ms-snd") + " " + getLangsNats("ms-err7") + connecterrmissing.Error())
 	}
 
@@ -741,10 +732,7 @@ func ReceiveMESSAGE() {
 			ms := MessageStore{}
 			jsaonerr := json.Unmarshal([]byte(string(Decrypt(string(rmmsg.Data()), NatsQueuePassword))), &ms)
 			if jsaonerr != nil {
-				// send decrypt
-				if FyneMessageWin != nil {
-					FyneMessageWin.SetTitle(getLangsNats("ms-mde"))
-				}
+
 				log.Println("ReceiveMESSAGEadmin Un Marhal", jsaonerr)
 			}
 
@@ -753,15 +741,7 @@ func ReceiveMESSAGE() {
 				ms.MSelementid = len(NatsMessages)
 				NatsMessages[len(NatsMessages)] = ms
 				NatsMessagesIndex[ms.MSiduuid] = true
-				if FyneMainWin != nil {
-					FyneMessageList.Refresh()
-				}
-			}
-			if FyneMainWin != nil {
-				runtime.GC()
-				runtime.ReadMemStats(&memoryStats)
-				FyneMessageWin.SetTitle(getLangsNats("ms-err6-1") + strconv.Itoa(len(NatsMessages)) + getLangsNats("ms-err6-2") + " " + strconv.FormatUint(memoryStats.Alloc/1024/1024, 10) + " Mib")
-				FyneMessageList.Refresh()
+
 			}
 
 		}
@@ -853,10 +833,6 @@ func ReceiveONAIRMP3() {
 			runtime.GC()
 			runtime.ReadMemStats(&memoryStats)
 
-			if FyneMainWin != nil {
-				FyneMainWin.SetTitle("On Air MP3 " + OAJSON.Artist + " - " + OAJSON.Song + " - " + OAJSON.Album + " " + strconv.FormatUint(memoryStats.Alloc/1024/1024, 10) + " Mib")
-			}
-
 		}
 	}
 }
@@ -881,10 +857,6 @@ func ReceiveONAIRMP4() {
 			}
 			runtime.GC()
 			runtime.ReadMemStats(&memoryStats)
-
-			if FyneMainWin != nil {
-				FyneMainWin.SetTitle("On Air MP4 " + OAJSON.Artist + " - " + OAJSON.Song + " - " + OAJSON.Album + " " + strconv.FormatUint(memoryStats.Alloc/1024/1024, 10) + " Mib")
-			}
 
 		}
 	}
@@ -911,10 +883,6 @@ func ReceiveONAIRWAV() {
 			runtime.GC()
 			runtime.ReadMemStats(&memoryStats)
 
-			if FyneMainWin != nil {
-				FyneMainWin.SetTitle("On Air WAV " + OAJSON.Artist + " - " + OAJSON.Song + " - " + OAJSON.Album + " " + strconv.FormatUint(memoryStats.Alloc/1024/1024, 10) + " Mib")
-			}
-
 		}
 	}
 }
@@ -923,9 +891,7 @@ func DeleteNatsMessage(seq uint64) {
 	dnmerr := NATS.Js.SecureDeleteMsg(dnmctx, seq)
 
 	if dnmerr != nil {
-		if FyneMessageWin != nil {
-			FyneMessageWin.SetTitle(getLangsNats("ms-snd") + getLangsNats("ms-err7") + dnmerr.Error())
-		}
+
 	}
 	dnmctxcan()
 }
