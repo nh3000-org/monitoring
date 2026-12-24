@@ -16,7 +16,7 @@ configuration into memory.
 Setup - If the password hash file is missing, perform a setup
 and write the password hash file to disk.
 */
-package dashboard
+package main
 
 import (
 	"context"
