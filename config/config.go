@@ -11,6 +11,7 @@ import (
 	"time"
 
 	//tcell "github.com/gdamore/tcell/v2"
+
 	"github.com/rivo/tview"
 )
 
@@ -31,10 +32,10 @@ var PreferencesLocation = "/opt/monitoring/preferences.json"
 var HashLocation = "/opt/monitoring/config.hash"
 
 var NATSREPORT = &NatsjsREPORT{}
-var NatsServer = "nats://192.168.88.232:4222"
-var NatsCaroot = ""
-var NatsClientcert = ""
-var NatsClientkey = ""
+var NatsServer = "nats:127.0.0.1:4222"
+var NatsCaroot = "/opt/monitoring/certs/mldsa-certificate.pem"
+var NatsClientcert = "/opt/monitoring/certs/mldsa-publickey.pem"
+var NatsClientkey = "/opt/monitoring/certs/mldsa-privatekey.pem"
 
 // defaults
 var NatsAdmin = "natsadmin"
@@ -50,7 +51,6 @@ var NatsUserAuthorizations = "natsauthorizations"
 var NatsUserAuthorizationsPassword = "PASSWORD"
 
 var NatsQueuePassword = "987654321098765432109876"
-var NatsQueueDurable = "snatsdurable"
 
 var NatsNodeUUID string
 var NatsAlias string
@@ -72,17 +72,50 @@ var rperrunmarshal error
 func setup() bool {
 	var success bool = false
 
-	form := tview.NewForm().
-		AddInputField("NODEUUID", "", 30, nil, nil).
-		AddInputField("NODEALIAS", "", 30, nil, nil).
-		AddInputField("NatsCaroot", "", 30, nil, nil).
-		AddInputField("NatsCakey", "", 30, nil, nil).
-		AddInputField("NatsCaclient", "", 30, nil, nil).
-		AddInputField("NatsQueuePassword", "", 30, nil, nil).
-		AddButton("Save", func() { /* handle save */ }).
-		AddButton("Quit", func() { app.Stop() })
-	tview.NewApplication().SetRoot(form, true).Run()
+	app = tview.NewApplication().SetTitle("Setup ")
+
+	form := tview.NewForm()
+	form.AddInputField("Nats Server For Master", NatsServer, 30, nil, nil)
+	form.AddInputField("Nats Leaf Node UUID", NODEUUID, 30, nil, nil)
+	form.AddInputField("nats Leaf Node Alias", NODEALIAS, 30, nil, nil)
+	form.AddInputField("NatsCaroot File Location", NatsCaroot, 60, nil, nil)
+
+	form.AddInputField("NatsClientcert", NatsClientcert, 30, nil, nil)
+
+	form.AddInputField("NatsCaclient", NatsClientkey, 30, nil, nil)
+
+	form.AddInputField("Nats Queue Password 24", NatsQueuePassword, 24, nil, nil)
+	form.AddButton("Save", func() { SavePreferences() })
+	form.AddButton("Quit", func() { app.Stop() })
+
+	app.SetRoot(form, true).Run()
 	return success
+}
+
+var dropcr string
+
+func SavePreferences() {
+	var cfg map[string]any = make(map[string]any)
+
+	dropcr = strings.ReplaceAll(string(NatsCaroot), "\r", "")
+	NatsCaroot = dropcr
+	dropcr = strings.ReplaceAll(string(NatsClientkey), "\r", "")
+	NatsClientkey = dropcr
+	dropcr = strings.ReplaceAll(string(NatsClientcert), "\r", "")
+	NatsClientcert = dropcr
+	dropcr = ""
+	cfg["NODEUUID"] = Encrypt(NODEUUID, MySecret)
+	cfg["NODEALIAS"] = Encrypt(NODEALIAS, MySecret)
+	cfg["NatsCaroot"] = Encrypt(NatsCaroot, MySecret)
+	cfg["NatsCakey"] = Encrypt(NatsClientkey, MySecret)
+	cfg["NatsCaclient"] = Encrypt(NatsClientcert, MySecret)
+	cfg["NatsQueuePassword"] = Encrypt(NatsQueuePassword, MySecret)
+
+	jdata, jerr := json.Marshal(cfg)
+	if jerr != nil {
+		log.Panic("ERROR Preferences Write Error\nCancelling setup...\n", jerr)
+	}
+	os.WriteFile(PreferencesLocation, jdata, 0644)
 }
 func ReadPreferences() {
 	rpdata, rperr = os.ReadFile(PreferencesLocation)
@@ -131,10 +164,6 @@ func ToString(s []string) string {
 
 	}
 	return tos
-}
-func DataStore(file string) string {
-
-	return "./"
 }
 
 var deerr error
