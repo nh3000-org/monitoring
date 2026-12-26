@@ -24,7 +24,7 @@ rm nats-server.tar.gz
 cd na*
 echo "NATS Server downloaded and extracted successfully."
 echo "Create nats system"
-mkdir -p /opt/monitoring/nats/jetstream
+mkdir -p /opt/monitoring/jetstream
 sudo cp nats-server /usr/local/bin/nats-server
-sudo nats-server -js --sd /opt/monitoring/nats/jetstream  
+sudo nats-server -js --sd /opt/monitoring/jetstream  
 

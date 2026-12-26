@@ -1,12 +1,14 @@
 package config
 
 import (
+	"embed"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"log"
 	"net/url"
 	"os"
+	"os/exec"
 	"strings"
 	"time"
 
@@ -14,6 +16,9 @@ import (
 
 	"github.com/rivo/tview"
 )
+
+// go.embed efs
+var configfiles embed.FS
 
 /*
 *  The following fields need to be modified for your production
@@ -39,6 +44,7 @@ var NatsClientkey = "/opt/monitoring/certs/mldsa-privatekey.pem"
 
 // defaults
 var NatsAdmin = "natsadmin"
+var NatsAdminPassword = "hjscr44iod"
 var NatsUser = "natsoperator"
 var NatsUserPassword = "gjjjjiii1234e55llk"
 var NatsUserCommands = "natscommands"
@@ -116,6 +122,38 @@ func SavePreferences() {
 		log.Panic("ERROR Preferences Write Error\nCancelling setup...\n", jerr)
 	}
 	os.WriteFile(PreferencesLocation, jdata, 0644)
+
+	// read nats.conf file from efs and write to /opt/monitoring/nats.conf
+	data, _ := configfiles.ReadFile("efs/nats.conf")
+	// perform substitutions for the nats.conf file
+	natsconf := strings.Replace(string(data), "NATSADMINPASSWORD", NatsAdminPassword, -1)
+	// write nats.conf file
+	os.WriteFile("/opt/monitoring/nats.conf", []byte(natsconf), 0644)
+	natsconf = ""
+	// read nats.service file from efs and write to /etc/systemd/system/nats.service
+	natsservice, _ := configfiles.ReadFile("efs/nats.service")
+	// write nats.service file
+	os.WriteFile("/opt/monitoring/nats.service", []byte(natsservice), 0644)
+	natsservice = nil
+	// read startnats.sh file from efs and write to /opt/monitoring/startnats.sh
+	startnats, _ := configfiles.ReadFile("efs/startnats.sh")
+	// write startnats.sh file
+	os.WriteFile("/opt/monitoring/startnats.sh", []byte(startnats), 0644)
+	startnats = nil
+
+	// stop nats.service if running
+	exec.Command("sudo", "systemctl", "stop", "nats.service").Run()
+	// enable nats.service
+	exec.Command("sudo", "systemctl", "enable", "nats.service").Run()
+	// copy nats,service to /etc/systemd/system/nats.service
+	exec.Command("sudo", "cp", "/opt/monitoring/nats.service", "/etc/systemd/system/nats.service").Run()
+	// perform sudo systemctl daemon-reload
+	exec.Command("sudo", "systemctl", "daemon-reload").Run()
+
+	log.Println("Setup complete.  Please restart the dashboard.")
+	app.Stop()
+	os.Exit(0)
+
 }
 func ReadPreferences() {
 	rpdata, rperr = os.ReadFile(PreferencesLocation)
