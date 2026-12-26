@@ -14,6 +14,7 @@ import (
 
 	//tcell "github.com/gdamore/tcell/v2"
 
+	"github.com/google/uuid"
 	"github.com/rivo/tview"
 )
 
@@ -77,7 +78,7 @@ var rperrunmarshal error
 
 func setup() bool {
 	var success bool = false
-
+	NODEUUID = uuid.New().String() // random v4
 	app = tview.NewApplication().SetTitle("Setup ")
 
 	form := tview.NewForm()
@@ -86,9 +87,9 @@ func setup() bool {
 	form.AddInputField("nats Leaf Node Alias", NODEALIAS, 30, nil, nil)
 	form.AddInputField("NatsCaroot File Location", NatsCaroot, 60, nil, nil)
 
-	form.AddInputField("NatsClientcert", NatsClientcert, 30, nil, nil)
+	form.AddInputField("NatsClientcert", NatsClientcert, 60, nil, nil)
 
-	form.AddInputField("NatsCaclient", NatsClientkey, 30, nil, nil)
+	form.AddInputField("NatsCaclient", NatsClientkey, 60, nil, nil)
 
 	form.AddInputField("Nats Queue Password 24", NatsQueuePassword, 24, nil, nil)
 	form.AddButton("Save", func() { SavePreferences() })
