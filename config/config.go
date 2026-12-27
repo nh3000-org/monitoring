@@ -1,7 +1,6 @@
 package config
 
 import (
-	"embed"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -17,9 +16,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/rivo/tview"
 )
-
-// go.embed efs
-var configfiles embed.FS
 
 /*
 *  The following fields need to be modified for your production
@@ -72,6 +68,7 @@ var PreferedLanguage string
 
 // vars for setup
 var app *tview.Application
+var form *tview.Form
 var rpdata []byte
 var rperr error
 var rperrunmarshal error
@@ -81,7 +78,7 @@ func setup() bool {
 	NODEUUID = uuid.New().String() // random v4
 	app = tview.NewApplication().SetTitle("Setup ")
 
-	form := tview.NewForm()
+	form = tview.NewForm()
 	form.AddInputField("Nats Server For Master", NatsServer, 30, nil, nil)
 	form.AddInputField("Nats Leaf Node UUID", NODEUUID, 30, nil, nil)
 	form.AddInputField("nats Leaf Node Alias", NODEALIAS, 30, nil, nil)
@@ -96,12 +93,24 @@ func setup() bool {
 	form.AddButton("Quit", func() { app.Stop() })
 
 	app.SetRoot(form, true).Run()
+	
 	return success
 }
 
 var dropcr string
 
+// go.embed efs/nats.conf
+var natsconf string
+
+// go.embed efs/nats.service
+var natsservice string
+
+// go.embed efs/startnats.sh
+var startnats string
+
 func SavePreferences() {
+	
+	log.Println("Saving preferences...", "\r\n")
 	var cfg map[string]any = make(map[string]any)
 
 	dropcr = strings.ReplaceAll(string(NatsCaroot), "\r", "")
@@ -120,27 +129,29 @@ func SavePreferences() {
 
 	jdata, jerr := json.Marshal(cfg)
 	if jerr != nil {
-		log.Panic("ERROR Preferences Write Error\nCancelling setup...\n", jerr)
+		log.Panic("ERROR Preferences Write Error\r\nCancelling setup...\r\n", jerr)
 	}
 	os.WriteFile(PreferencesLocation, jdata, 0644)
 
 	// read nats.conf file from efs and write to /opt/monitoring/nats.conf
-	data, _ := configfiles.ReadFile("efs/nats.conf")
+	//conf, _ := fs.Sub(configfiles, "efs")
+	/* 	data, derr := ReadFile(natsfile)
+	   	if derr != nil {
+	   		log.Panic("ERROR reading nats.conf ", derr)
+	   	} */
 	// perform substitutions for the nats.conf file
-	natsconf := strings.Replace(string(data), "NATSADMINPASSWORD", NatsAdminPassword, -1)
+	natsconf := strings.Replace(string(natsconf), "NATSADMINPASSWORD", NatsAdminPassword, -1)
+	log.Println("NATSCONF", natsconf, "\r")
 	// write nats.conf file
 	os.WriteFile("/opt/monitoring/nats.conf", []byte(natsconf), 0644)
-	natsconf = ""
 	// read nats.service file from efs and write to /etc/systemd/system/nats.service
-	natsservice, _ := configfiles.ReadFile("efs/nats.service")
+	//natsservice, _ := configfiles.ReadFile("efs/nats.service")
 	// write nats.service file
 	os.WriteFile("/opt/monitoring/nats.service", []byte(natsservice), 0644)
-	natsservice = nil
 	// read startnats.sh file from efs and write to /opt/monitoring/startnats.sh
-	startnats, _ := configfiles.ReadFile("efs/startnats.sh")
+	//startnats, _ := configfiles.ReadFile("efs/startnats.sh")
 	// write startnats.sh file
 	os.WriteFile("/opt/monitoring/startnats.sh", []byte(startnats), 0644)
-	startnats = nil
 
 	// stop nats.service if running
 	exec.Command("sudo", "systemctl", "stop", "nats.service").Run()
@@ -152,10 +163,10 @@ func SavePreferences() {
 	exec.Command("sudo", "systemctl", "daemon-reload").Run()
 
 	log.Println("Setup complete.  Please restart the dashboard.")
-	app.Stop()
+app.Stop()
 	os.Exit(0)
-
 }
+
 func ReadPreferences() {
 	rpdata, rperr = os.ReadFile(PreferencesLocation)
 	if rperr != nil {
