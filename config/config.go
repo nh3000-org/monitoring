@@ -111,7 +111,7 @@ var startnats string
 
 func SavePreferences() {
 
-	log.Println("Saving preferences...", "\r\n")
+	log.Println("Saving preferences...")
 	var cfg map[string]any = make(map[string]any)
 
 	dropcr = strings.ReplaceAll(string(NatsCaroot), "\r", "")
@@ -130,7 +130,7 @@ func SavePreferences() {
 
 	jdata, jerr := json.Marshal(cfg)
 	if jerr != nil {
-		log.Panic("ERROR Preferences Write Error\r\nCancelling setup...\r\n", jerr)
+		log.Panic("ERROR Preferences Write Error Cancelling setup...", jerr)
 	}
 	os.WriteFile(PreferencesLocation, jdata, 0644)
 
@@ -142,7 +142,7 @@ func SavePreferences() {
 	   	} */
 	// perform substitutions for the nats.conf file
 	natsconf := strings.Replace(string(natsconf), "NATSADMINPASSWORD", NatsAdminPassword, -1)
-	log.Println("NATSCONF", natsconf, "\r")
+	log.Println("NATSCONF", natsconf)
 	// write nats.conf file
 	os.WriteFile("/opt/monitoring/nats.conf", []byte(natsconf), 0644)
 	// read nats.service file from efs and write to /etc/systemd/system/nats.service
