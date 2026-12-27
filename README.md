@@ -12,19 +12,11 @@ Scheduled tasks are implemented using GO's threads. One thread per device monito
 
 Post Quantum Encryption is used to inhibit AI from Breaking security.  Perform key generation on a developers machine, the esp32 is too slow for this process.  The same key is used everywhere, keep it protected.
 
-## Generate ML-DSA-65 private key
-openssl genpkey -algorithm mldsa65 -out mldsa-privatekey.pem
-
-# Extract public key
-openssl pkey -in mldsa-privatekey.pem -pubout -out mldsa-publickey.pem
-
-## Create self-signed certificate
-openssl req -new -x509 -key mldsa-privatekey.pem -out mldsa65.crt -days 365 \
-  -subj "/CN=pq-test.example.com"   
+gencerts.sh is in /opt.monitoring.scripts  
 
 # Uses The Following:
 
-Bubble Tea Terminal Utility - https://github.com/charmbracelet/bubbletea/tree/main
+TVIEW Terminal Utility - https://github.com/charmbracelet/bubbletea/tree/main
 
 SNMP SERVER - https://github.com/nh300-org/snmp GoSNMPServer privatized to snmp
 
