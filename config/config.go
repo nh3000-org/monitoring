@@ -1,6 +1,7 @@
 package config
 
 import (
+	_ "embed"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -93,23 +94,23 @@ func setup() bool {
 	form.AddButton("Quit", func() { app.Stop() })
 
 	app.SetRoot(form, true).Run()
-	
+
 	return success
 }
 
 var dropcr string
 
-// go.embed efs/nats.conf
+//go:embed efs/nats.conf
 var natsconf string
 
-// go.embed efs/nats.service
+//go:embed efs/nats.service
 var natsservice string
 
-// go.embed efs/startnats.sh
+//go:embed efs/startnats.sh
 var startnats string
 
 func SavePreferences() {
-	
+
 	log.Println("Saving preferences...", "\r\n")
 	var cfg map[string]any = make(map[string]any)
 
@@ -163,7 +164,7 @@ func SavePreferences() {
 	exec.Command("sudo", "systemctl", "daemon-reload").Run()
 
 	log.Println("Setup complete.  Please restart the dashboard.")
-app.Stop()
+	app.Stop()
 	os.Exit(0)
 }
 
