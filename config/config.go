@@ -36,9 +36,9 @@ var HashLocation = "/opt/monitoring/config.hash"
 
 var NATSREPORT = &NatsjsREPORT{}
 var NatsServer = "nats://127.0.0.1:4222"
-
-var NatsClientcert = "/opt/monitoring/certs/mldsa65-cert.crt"
-var NatsClientkey = "/opt/monitoring/certs/mldsa65-seed.pem"
+var NatsCaroot = "/opt/nats/ssl/ca.pem"
+var NatsClientcert = "/opt/monitoring/certs/srv.pem"
+var NatsClientkey = "/opt/monitoring/certs/srv-key.pem"
 
 // defaults
 var NatsAdmin = "natsadmin"
