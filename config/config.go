@@ -35,10 +35,10 @@ var PreferencesLocation = "/opt/monitoring/preferences.json"
 var HashLocation = "/opt/monitoring/config.hash"
 
 var NATSREPORT = &NatsjsREPORT{}
-var NatsServer = "nats:127.0.0.1:4222"
-var NatsCaroot = "/opt/monitoring/certs/mldsa-certificate.pem"
-var NatsClientcert = "/opt/monitoring/certs/mldsa-publickey.pem"
-var NatsClientkey = "/opt/monitoring/certs/mldsa-privatekey.pem"
+var NatsServer = "nats://127.0.0.1:4222"
+
+var NatsClientcert = "/opt/monitoring/certs/mldsa65-cert.crt"
+var NatsClientkey = "/opt/monitoring/certs/mldsa65-seed.pem"
 
 // defaults
 var NatsAdmin = "natsadmin"
@@ -83,7 +83,7 @@ func setup() bool {
 	form.AddInputField("Nats Server For Master", NatsServer, 30, nil, nil)
 	form.AddInputField("Nats Leaf Node UUID", NODEUUID, 30, nil, nil)
 	form.AddInputField("nats Leaf Node Alias", NODEALIAS, 30, nil, nil)
-	form.AddInputField("NatsCaroot File Location", NatsCaroot, 60, nil, nil)
+	//form.AddInputField("NatsCaroot File Location", NatsCaroot, 60, nil, nil)
 
 	form.AddInputField("NatsClientcert", NatsClientcert, 60, nil, nil)
 
@@ -114,8 +114,8 @@ func SavePreferences() {
 	log.Println("Saving preferences...")
 	var cfg map[string]any = make(map[string]any)
 
-	dropcr = strings.ReplaceAll(string(NatsCaroot), "\r", "")
-	NatsCaroot = dropcr
+	//dropcr = strings.ReplaceAll(string(NatsCaroot), "\r", "")
+	//NatsCaroot = dropcr
 	dropcr = strings.ReplaceAll(string(NatsClientkey), "\r", "")
 	NatsClientkey = dropcr
 	dropcr = strings.ReplaceAll(string(NatsClientcert), "\r", "")
@@ -123,7 +123,7 @@ func SavePreferences() {
 	dropcr = ""
 	cfg["NODEUUID"] = Encrypt(NODEUUID, MySecret)
 	cfg["NODEALIAS"] = Encrypt(NODEALIAS, MySecret)
-	cfg["NatsCaroot"] = Encrypt(NatsCaroot, MySecret)
+	//cfg["NatsCaroot"] = Encrypt(NatsCaroot, MySecret)
 	cfg["NatsCakey"] = Encrypt(NatsClientkey, MySecret)
 	cfg["NatsCaclient"] = Encrypt(NatsClientcert, MySecret)
 	cfg["NatsQueuePassword"] = Encrypt(NatsQueuePassword, MySecret)
@@ -134,24 +134,13 @@ func SavePreferences() {
 	}
 	os.WriteFile(PreferencesLocation, jdata, 0644)
 
-	// read nats.conf file from efs and write to /opt/monitoring/nats.conf
-	//conf, _ := fs.Sub(configfiles, "efs")
-	/* 	data, derr := ReadFile(natsfile)
-	   	if derr != nil {
-	   		log.Panic("ERROR reading nats.conf ", derr)
-	   	} */
-	// perform substitutions for the nats.conf file
 	natsconf := strings.Replace(string(natsconf), "NATSADMINPASSWORD", NatsAdminPassword, -1)
 	log.Println("NATSCONF", natsconf)
 	// write nats.conf file
 	os.WriteFile("/opt/monitoring/nats.conf", []byte(natsconf), 0644)
-	// read nats.service file from efs and write to /etc/systemd/system/nats.service
-	//natsservice, _ := configfiles.ReadFile("efs/nats.service")
-	// write nats.service file
+
 	os.WriteFile("/opt/monitoring/nats.service", []byte(natsservice), 0644)
-	// read startnats.sh file from efs and write to /opt/monitoring/startnats.sh
-	//startnats, _ := configfiles.ReadFile("efs/startnats.sh")
-	// write startnats.sh file
+
 	os.WriteFile("/opt/monitoring/startnats.sh", []byte(startnats), 0644)
 
 	// stop nats.service if running
@@ -182,7 +171,7 @@ func ReadPreferences() {
 	if rperrunmarshal != nil {
 		log.Println("ERROR Preferences err unmarshal ", rperrunmarshal)
 	}
-	NatsCaroot = Decrypt(fmt.Sprintf("%v", cfg["NatsCaroot"]), MySecret)
+	//NatsCaroot = Decrypt(fmt.Sprintf("%v", cfg["NatsCaroot"]), MySecret)
 	NatsClientkey = Decrypt(fmt.Sprintf("%v", cfg["NatsCakey"]), MySecret)
 	NatsClientcert = Decrypt(fmt.Sprintf("%v", cfg["NatsCaclient"]), MySecret)
 	NatsQueuePassword = Decrypt(fmt.Sprintf("%v", cfg["NatsQueuePassword"]), MySecret)

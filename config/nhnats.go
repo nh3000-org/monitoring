@@ -312,10 +312,10 @@ func docerts() *tls.Config {
 	if RootCAs == nil {
 		RootCAs = x509.NewCertPool()
 	}
-	ok := RootCAs.AppendCertsFromPEM([]byte(NatsCaroot))
-	if !ok {
-		log.Println(getLangsNats("ms-root"))
-	}
+	//ok := RootCAs.AppendCertsFromPEM([]byte(NatsCaroot))
+	//if !ok {
+	//	log.Println(getLangsNats("ms-root"))
+	//}
 	Clientcert, err := tls.X509KeyPair([]byte(NatsClientcert), []byte(NatsClientkey))
 	if err != nil {
 		log.Println(getLangsNats("ms-client") + err.Error())
