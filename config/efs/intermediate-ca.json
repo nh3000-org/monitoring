@@ -1,4 +1,4 @@
-`{
+{
   "CN": "Domain Intermediate CA",
   "key": {
   "algo": "rsa",
@@ -16,4 +16,4 @@
  "ca": {
     "expiry": "262800h"
   }
-}`
+}

@@ -36,9 +36,9 @@ var HashLocation = "/opt/monitoring/config.hash"
 
 var NATSREPORT = &NatsjsREPORT{}
 var NatsServer = "nats://127.0.0.1:4222"
-var NatsCaroot = "/opt/nats/ssl/ca.pem"
-var NatsClientcert = "/opt/monitoring/certs/srv.pem"
-var NatsClientkey = "/opt/monitoring/certs/srv-key.pem"
+var NatsCaroot = "/opt/monitoring/nh3000-ca-root.pem"
+var NatsClientcert = "/opt/monitoring/server.pem"
+var NatsClientkey = "/opt/monitoring/server-key.key"
 
 // defaults
 var NatsAdmin = "natsadmin"
@@ -109,6 +109,24 @@ var natsservice string
 //go:embed efs/startnats.sh
 var startnats string
 
+//go:embed efs/ca-config.json
+var ca_config string
+
+//go:embed efs/ca-root.json
+var ca_root string
+
+//go:embed efs/ca-root-csr.json
+var ca_root_csr string
+
+//go:embed efs/intermediate-ca.json
+var intermediate_ca string
+
+//go:embed efs/client-csr.json
+var client_csr string
+
+//go:embed efs/server-csr.json
+var server_csr string
+
 func SavePreferences() {
 
 	log.Println("Saving preferences...")
@@ -140,6 +158,15 @@ func SavePreferences() {
 	os.WriteFile("/opt/monitoring/nats.conf", []byte(natsconf), 0644)
 
 	os.WriteFile("/opt/monitoring/nats.service", []byte(natsservice), 0644)
+
+	os.WriteFile("/opt/monitoring/startnats.sh", []byte(startnats), 0644)
+
+	os.WriteFile("/opt/monitoring/ca-config.json", []byte(ca_config), 0644)
+	os.WriteFile("/opt/monitoring/ca-root.json", []byte(ca_root), 0644)
+	os.WriteFile("/opt/monitoring/ca-root-csr.json", []byte(ca_root_csr), 0644)
+	os.WriteFile("/opt/monitoring/intermediate-ca.json", []byte(intermediate_ca), 0644)
+	os.WriteFile("/opt/monitoring/client-csr.json", []byte(client_csr), 0644)
+	os.WriteFile("/opt/monitoring/server-csr.json", []byte(server_csr), 0644)
 
 	os.WriteFile("/opt/monitoring/startnats.sh", []byte(startnats), 0644)
 

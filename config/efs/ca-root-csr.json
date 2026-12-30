@@ -1,0 +1,25 @@
+{
+    "CN": "nats.newhorizons3000.org",
+    "hosts": [
+        "newhorizons3000.org",
+        "www.newhorizons3000.org",
+        "https://www.newhorizons3000.org",
+        "nats://nats.newhorizons3000.org",
+        "192.168.0.5",
+        "192.168.88.228",
+        "127.0.0.1"
+    ],
+    "key": {
+        "algo": "rsa",
+        "size": 2048
+    },
+    "names": [
+        {
+            "C":  "US",
+            "L":  "Crestview",
+            "O":  "New Horizons 3000",
+            "OU": "WWW",
+            "ST": "Florida"
+        }
+    ]
+}

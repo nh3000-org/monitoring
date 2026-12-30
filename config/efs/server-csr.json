@@ -1,0 +1,24 @@
+{
+
+    "hosts": [
+        "nats.newhorizons3000.org",
+        "nats://nats.newhorizons3000.org",
+        "127.0.0.1",
+        "192.168.0.5",
+        "192.168.88.228"
+    ],
+    "key": {
+        "algo": "rsa",
+        "size": 2048
+    },
+    "names": [
+        {
+            "C":  "US",
+            "L":  "Crestview",
+            "O":  "New Horizons 3000",
+            "OU": "nats",
+            "ST": "Florida",
+	    "OU": "nats.newhorizons3000.org"
+        }
+    ]
+}
