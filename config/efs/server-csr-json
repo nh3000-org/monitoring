@@ -1,0 +1,27 @@
+`
+{
+
+"hosts": [
+    "domain.com",
+    "nats://nats.domain.com",
+    "127.0.0.1",
+    "192.168.0.77",
+    "192.168.88.6"
+],
+"key": {
+    "algo": "rsa",
+    "size": 2048
+},
+"names": [
+    {
+        "C":  "US",
+        "L":  "Crestview",
+        "O":  "Domain",
+        "OU": "nats",
+        "ST": "Florida",
+    "OU": "nats.domain.com"
+    }
+]
+}
+
+

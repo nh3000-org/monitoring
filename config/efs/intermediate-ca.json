@@ -1,0 +1,19 @@
+`{
+  "CN": "Domain Intermediate CA",
+  "key": {
+  "algo": "rsa",
+  "size": 2048
+  },
+  "names": [
+ {
+  "C":  "US",
+  "L":  "Crestview",
+  "O":  "Domain",
+  "OU": "Domain Intermediate CA",
+  "ST": "FL"
+ }
+ ],
+ "ca": {
+    "expiry": "262800h"
+  }
+}`

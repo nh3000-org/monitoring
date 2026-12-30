@@ -1,7 +1,8 @@
 #!/bin/bash
 mkdir -p /opt/monitoring/certs
 cd /opt/monitoring/certs
-#rm mld*
+rm ca*
+rm srv*
 openssl genpkey -algorithm ML-DSA-65 -out ca.key
 openssl req -x509 -new -key ca.key -days 3650 \
   -subj "/CN=PQ Root CA" \
