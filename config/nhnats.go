@@ -308,6 +308,8 @@ func getLangsNats(mystring string) string {
 }
 
 func docerts() *tls.Config {
+	log.Println("Natscaroot", NatsCaroot)
+	log.Println("NatsClientcert", NatsClientcert)
 	RootCAs, _ := x509.SystemCertPool()
 	if RootCAs == nil {
 		RootCAs = x509.NewCertPool()

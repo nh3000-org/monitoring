@@ -14,6 +14,7 @@ import (
 
 	//tcell "github.com/gdamore/tcell/v2"
 
+	"github.com/gdamore/tcell/v2"
 	"github.com/google/uuid"
 	"github.com/rivo/tview"
 )
@@ -36,9 +37,9 @@ var HashLocation = "/opt/monitoring/config.hash"
 
 var NATSREPORT = &NatsjsREPORT{}
 var NatsServer = "nats://127.0.0.1:4222"
-var NatsCaroot = "/opt/monitoring/nh3000-ca-root.pem"
+var NatsCaroot = "/opt/monitoring/ca-root.pem"
 var NatsClientcert = "/opt/monitoring/server.pem"
-var NatsClientkey = "/opt/monitoring/server-key.key"
+var NatsClientkey = "/opt/monitoring/server-key.pem"
 
 // defaults
 var NatsAdmin = "natsadmin"
@@ -80,10 +81,12 @@ func setup() bool {
 	app = tview.NewApplication().SetTitle("Setup ")
 
 	form = tview.NewForm()
+	form.SetBackgroundColor(tcell.ColorBlack)
+	form.SetBorder(true).SetTitle("Setup Preferences").SetTitleAlign(tview.AlignLeft)
 	form.AddInputField("Nats Server For Master", NatsServer, 30, nil, nil)
 	form.AddInputField("Nats Leaf Node UUID", NODEUUID, 30, nil, nil)
 	form.AddInputField("nats Leaf Node Alias", NODEALIAS, 30, nil, nil)
-	//form.AddInputField("NatsCaroot File Location", NatsCaroot, 60, nil, nil)
+	form.AddInputField("NatsCaroot File Location", NatsCaroot, 60, nil, nil)
 
 	form.AddInputField("NatsClientcert", NatsClientcert, 60, nil, nil)
 
@@ -126,17 +129,41 @@ var client_csr string
 
 //go:embed efs/server-csr.json
 var server_csr string
+var terminaltext string
+var flex *tview.Flex
+var mcp tview.Table
+var msgv tview.TextView
 
 func SavePreferences() {
+	form.Clear(true)
+	app.Stop()
+	app = tview.NewApplication()
+	flex = tview.NewFlex()
+	mcp = *tview.NewTable()
+	mcp.SetBorder(true)
+	mcp.SetCell(0, 0, tview.NewTableCell(terminaltext).SetTextColor(tcell.ColorYellow).SetAlign(tview.AlignLeft))
 
-	log.Println("Saving preferences...")
 	var cfg map[string]any = make(map[string]any)
-
-	//dropcr = strings.ReplaceAll(string(NatsCaroot), "\r", "")
-	//NatsCaroot = dropcr
-	dropcr = strings.ReplaceAll(string(NatsClientkey), "\r", "")
+	NatsCarootrd, err := os.ReadFile(NatsCaroot)
+	log.Println(NatsCaroot + " natscaroot" + string(NatsCarootrd))
+	if err != nil {
+		log.Fatal(err)
+	}
+	dropcr = strings.ReplaceAll(string(NatsCarootrd), "\r", "")
+	NatsCaroot = dropcr
+	log.Println("Decoded ca root", string(NatsCarootrd))
+	NatsClientkeyrd, err := os.ReadFile(NatsClientkey)
+	if err != nil {
+		log.Fatal(err)
+	}
+	dropcr = strings.ReplaceAll(string(NatsClientkeyrd), "\r", "")
 	NatsClientkey = dropcr
-	dropcr = strings.ReplaceAll(string(NatsClientcert), "\r", "")
+
+	NatsClientcertrd, err := os.ReadFile(NatsClientcert)
+	if err != nil {
+		log.Fatal(err)
+	}
+	dropcr = strings.ReplaceAll(string(NatsClientcertrd), "\r", "")
 	NatsClientcert = dropcr
 	dropcr = ""
 	cfg["NODEUUID"] = Encrypt(NODEUUID, MySecret)
@@ -148,12 +175,13 @@ func SavePreferences() {
 
 	jdata, jerr := json.Marshal(cfg)
 	if jerr != nil {
-		log.Panic("ERROR Preferences Write Error Cancelling setup...", jerr)
+		terminaltext = terminaltext + fmt.Sprintf("ERROR Preferences Write Error Cancelling setup...: %v", jerr, "\n")
+
 	}
 	os.WriteFile(PreferencesLocation, jdata, 0644)
 
 	natsconf := strings.Replace(string(natsconf), "NATSADMINPASSWORD", NatsAdminPassword, -1)
-	log.Println("NATSCONF", natsconf)
+	terminaltext = terminaltext + fmt.Sprintf("NATSCONF: %s", natsconf, "\n")
 	// write nats.conf file
 	os.WriteFile("/opt/monitoring/nats.conf", []byte(natsconf), 0644)
 
@@ -171,17 +199,21 @@ func SavePreferences() {
 	os.WriteFile("/opt/monitoring/startnats.sh", []byte(startnats), 0644)
 
 	// stop nats.service if running
+	terminaltext = terminaltext + "Stopping nats.service...\n"
 	exec.Command("sudo", "systemctl", "stop", "nats.service").Run()
 	// enable nats.service
+	terminaltext = terminaltext + "Enabling nats.service...\n"
 	exec.Command("sudo", "systemctl", "enable", "nats.service").Run()
 	// copy nats,service to /etc/systemd/system/nats.service
+	terminaltext = terminaltext + "Copying nats.service...\n"
 	exec.Command("sudo", "cp", "/opt/monitoring/nats.service", "/etc/systemd/system/nats.service").Run()
 	// perform sudo systemctl daemon-reload
+	terminaltext = terminaltext + "Reloading systemd...\n"
 	exec.Command("sudo", "systemctl", "daemon-reload").Run()
 
 	log.Println("Setup complete.  Please restart the dashboard.")
-	app.Stop()
-	os.Exit(0)
+	app.SetRoot(flex, true).Run()
+
 }
 
 func ReadPreferences() {
