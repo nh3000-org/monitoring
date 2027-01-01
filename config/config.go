@@ -225,7 +225,7 @@ func ReadPreferences() {
 	if rperrunmarshal != nil {
 		log.Println("ERROR Preferences err unmarshal ", rperrunmarshal)
 	}
-	//NatsCaroot = Decrypt(fmt.Sprintf("%v", cfg["NatsCaroot"]), MySecret)
+	NatsCaroot = Decrypt(fmt.Sprintf("%v", cfg["NatsCaroot"]), MySecret)
 	NatsClientkey = Decrypt(fmt.Sprintf("%v", cfg["NatsCakey"]), MySecret)
 	NatsClientcert = Decrypt(fmt.Sprintf("%v", cfg["NatsCaclient"]), MySecret)
 	NatsQueuePassword = Decrypt(fmt.Sprintf("%v", cfg["NatsQueuePassword"]), MySecret)
