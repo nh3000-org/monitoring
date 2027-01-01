@@ -76,7 +76,7 @@ var rperr error
 var rperrunmarshal error
 
 func setup() bool {
-	var success bool = false
+
 	NODEUUID = uuid.New().String() // random v4
 	app = tview.NewApplication().SetTitle("Setup ")
 
@@ -98,7 +98,7 @@ func setup() bool {
 
 	app.SetRoot(form, true).Run()
 
-	return success
+	return true
 }
 
 var dropcr string
@@ -129,20 +129,12 @@ var client_csr string
 
 //go:embed efs/server-csr.json
 var server_csr string
-var terminaltext string
 var flex *tview.Flex
 var mcp tview.Table
 var msgv tview.TextView
 
 func SavePreferences() {
-	form.Clear(true)
 	app.Stop()
-	app = tview.NewApplication()
-	flex = tview.NewFlex()
-	mcp = *tview.NewTable()
-	mcp.SetBorder(true)
-	mcp.SetCell(0, 0, tview.NewTableCell(terminaltext).SetTextColor(tcell.ColorYellow).SetAlign(tview.AlignLeft))
-
 	var cfg map[string]any = make(map[string]any)
 	NatsCarootrd, err := os.ReadFile(NatsCaroot)
 	log.Println(NatsCaroot + " natscaroot" + string(NatsCarootrd))
@@ -151,7 +143,7 @@ func SavePreferences() {
 	}
 	dropcr = strings.ReplaceAll(string(NatsCarootrd), "\r", "")
 	NatsCaroot = dropcr
-	log.Println("Decoded ca root", string(NatsCarootrd))
+	//log.Println("Decoded ca root", string(NatsCarootrd))
 	NatsClientkeyrd, err := os.ReadFile(NatsClientkey)
 	if err != nil {
 		log.Fatal(err)
@@ -168,20 +160,24 @@ func SavePreferences() {
 	dropcr = ""
 	cfg["NODEUUID"] = Encrypt(NODEUUID, MySecret)
 	cfg["NODEALIAS"] = Encrypt(NODEALIAS, MySecret)
-	//cfg["NatsCaroot"] = Encrypt(NatsCaroot, MySecret)
+	cfg["NatsCaroot"] = Encrypt(NatsCaroot, MySecret)
+	log.Println("NatsCaroot write", NatsCaroot)
 	cfg["NatsCakey"] = Encrypt(NatsClientkey, MySecret)
 	cfg["NatsCaclient"] = Encrypt(NatsClientcert, MySecret)
 	cfg["NatsQueuePassword"] = Encrypt(NatsQueuePassword, MySecret)
 
 	jdata, jerr := json.Marshal(cfg)
 	if jerr != nil {
-		terminaltext = terminaltext + fmt.Sprintf("ERROR Preferences Write Error Cancelling setup...: %v", jerr, "\n")
+		log.Printf(fmt.Sprintf("ERROR Preferences Write Error Cancelling setup...: %v", jerr, "\n"))
 
 	}
-	os.WriteFile(PreferencesLocation, jdata, 0644)
+	wrterr := os.WriteFile(PreferencesLocation, jdata, 0644)
+	if wrterr != nil {
+		log.Printf(fmt.Sprintf("ERROR Preferences Write Error Cancelling setup...: %v", wrterr, "\n"))
+	}
 
 	natsconf := strings.Replace(string(natsconf), "NATSADMINPASSWORD", NatsAdminPassword, -1)
-	terminaltext = terminaltext + fmt.Sprintf("NATSCONF: %s", natsconf, "\n")
+	log.Println(fmt.Sprintf("NATSCONF: %s", natsconf, "\n"))
 	// write nats.conf file
 	os.WriteFile("/opt/monitoring/nats.conf", []byte(natsconf), 0644)
 
@@ -199,27 +195,26 @@ func SavePreferences() {
 	os.WriteFile("/opt/monitoring/startnats.sh", []byte(startnats), 0644)
 
 	// stop nats.service if running
-	terminaltext = terminaltext + "Stopping nats.service...\n"
+	log.Println("Stopping nats.service...")
 	exec.Command("sudo", "systemctl", "stop", "nats.service").Run()
 	// enable nats.service
-	terminaltext = terminaltext + "Enabling nats.service...\n"
+	log.Println("Enabling nats.service...")
 	exec.Command("sudo", "systemctl", "enable", "nats.service").Run()
 	// copy nats,service to /etc/systemd/system/nats.service
-	terminaltext = terminaltext + "Copying nats.service...\n"
+	log.Println("Copying nats.service...")
 	exec.Command("sudo", "cp", "/opt/monitoring/nats.service", "/etc/systemd/system/nats.service").Run()
 	// perform sudo systemctl daemon-reload
-	terminaltext = terminaltext + "Reloading systemd...\n"
+	log.Println("Reloading systemd...")
 	exec.Command("sudo", "systemctl", "daemon-reload").Run()
 
 	log.Println("Setup complete.  Please restart the dashboard.")
-	app.SetRoot(flex, true).Run()
 
 }
 
 func ReadPreferences() {
 	rpdata, rperr = os.ReadFile(PreferencesLocation)
 	if rperr != nil {
-		log.Println("ERROR Preferences readerr\nRunning setup... ", rperr)
+		log.Println("ERROR Preferences readerr Running setup... ", rperr)
 		if setup() {
 			log.Println("Setup complete.  Please restart the dashboard.")
 			os.Exit(0)
