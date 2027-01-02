@@ -97,9 +97,9 @@ func NewNatsJS() error {
 		log.Println("NewNatsJS 2 jetstreamnew ", getLangsNats("ms-eraj"), njsjetstreamerr)
 	}
 
-	msgjs, msgjserr := njsjetstream.Stream(nnjsctx, "MESSAGES")
+	msgjs, msgjserr := njsjetstream.Stream(nnjsctx, "MONITORING")
 	if msgjserr != nil {
-		log.Println("NewNatsJS 3 NATS MESSAGES", getLangsNats("ms-eraj"), msgjserr)
+		log.Println("NewNatsJS 3 NATS MONITORING", getLangsNats("ms-eraj"), msgjserr)
 
 	}
 
@@ -129,14 +129,14 @@ func NewNatsJS() error {
 	}
 
 	jsctx.CreateObjectStore(&nats.ObjectStoreConfig{
-		Bucket:      "mp3",
-		Description: "MP3Bucket",
+		Bucket:      "DEVICES",
+		Description: "devicesBucket",
 		Storage:     nats.FileStorage,
 	})
 
-	mp3obs, mp3errobs := jsctx.ObjectStore("mp3")
-	if mp3errobs != nil {
-		log.Println("SetupNATS 6 ObjectStore mp3 ", mp3errobs)
+	devices, deviceserr := jsctx.ObjectStore("DEVICES")
+	if deviceserr != nil {
+		log.Println("SetupNATS 6 ObjectStore devices ", deviceserr)
 	}
 
 	jsctx.CreateObjectStore(&nats.ObjectStoreConfig{
